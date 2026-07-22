@@ -1,0 +1,802 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #111; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  [data-navigate] { cursor: pointer; }
+  #root { min-height: 100vh; }
+
+  /* Selection mode visuals — never affect layout, only paint. */
+  .ss-mode-select, .ss-mode-select * { cursor: crosshair !important; }
+  .ss-mode-select [data-navigate] { cursor: crosshair !important; }
+  .ss-rubber {
+    position: fixed; pointer-events: none; z-index: 2147483646;
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px dashed #6366f1;
+    box-sizing: border-box;
+  }
+  .ss-overlays {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
+  }
+  .ss-overlay {
+    position: absolute;
+    outline: 2px solid #6366f1;
+    outline-offset: -1px;
+    background: rgba(99, 102, 241, 0.08);
+    box-sizing: border-box;
+    border-radius: 2px;
+  }
+  .ss-overlay-hover {
+    position: absolute;
+    outline: 1px dashed #6366f1;
+    background: rgba(99, 102, 241, 0.04);
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  /* Interact mode (auto-complete interactions). */
+  .ss-mode-interact, .ss-mode-interact * { cursor: pointer !important; }
+  .ss-interact-hover {
+    position: fixed;
+    outline: 2px solid #a855f7;
+    background: rgba(168, 85, 247, 0.10);
+    pointer-events: none;
+    box-sizing: border-box;
+    border-radius: 2px;
+    z-index: 2147483646;
+  }
+  .ss-interact-pending {
+    position: fixed;
+    background: rgba(168, 85, 247, 0.15);
+    outline: 2px dashed #a855f7;
+    pointer-events: none;
+    box-sizing: border-box;
+    z-index: 2147483646;
+  }
+</style>
+</head>
+<body>
+<div id="root"><div class="min-h-screen bg-[#121212] text-white font-sans relative overflow-hidden pb-24">
+  <!-- Ambient glows -->
+  <div class="absolute top-0 left-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute top-1/3 right-0 w-72 h-72 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-1/4 left-1/4 w-64 h-64 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Status Bar -->
+  <div class="relative z-10 px-6 pt-4 pb-2 flex items-center justify-between text-xs">
+    <div class="flex items-center gap-1.5">
+      <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <span class="text-cyan-400 font-mono tracking-wider">GYRO · 98%</span>
+    </div>
+    <div class="text-gray-500 font-mono">09:41</div>
+    <div class="flex items-center gap-1">
+      <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="14" height="6" fill="currentColor"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="relative z-10 px-6 pt-3 pb-2 flex items-center justify-between">
+    <div>
+      <div class="text-[10px] uppercase tracking-[0.3em] text-fuchsia-400 font-semibold">Archive</div>
+      <h1 class="text-xl font-bold tracking-tight bg-gradient-to-r from-cyan-300 to-fuchsia-400 bg-clip-text text-transparent">Rhythm Collection</h1>
+    </div>
+    <div class="flex items-center gap-2">
+      <div class="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[10px] font-mono text-cyan-300">
+        24 CLIPS
+      </div>
+      <button class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:bg-white/10">
+        <svg class="w-5 h-5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search bar -->
+  <div class="relative z-10 px-6 pt-3 pb-2">
+    <div class="relative">
+      <svg class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search rhythms, tags, sources..." class="w-full bg-white/5 border border-white/10 rounded-2xl pl-11 pr-10 py-3 text-sm placeholder-gray-500 focus:outline-none focus:border-cyan-400/50 focus:bg-white/10 transition"/>
+      <button class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-500/20 to-fuchsia-500/20 border border-cyan-400/30 flex items-center justify-center">
+        <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter chips -->
+  <div class="relative z-10 px-6 pt-2 pb-3">
+    <div class="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1 no-scrollbar">
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-gradient-to-r from-cyan-500 to-fuchsia-500 text-white text-xs font-semibold shadow-lg shadow-cyan-500/20">All</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">60-90 BPM</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">90-120 BPM</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">120+ BPM</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">Percussive</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">Mechanical</button>
+      <button class="shrink-0 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 text-gray-300 text-xs font-medium hover:border-cyan-400/50">Ambient</button>
+    </div>
+  </div>
+
+  <!-- Section Header -->
+  <div class="relative z-10 px-6 pt-2 pb-3 flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <div class="w-1 h-4 rounded-full bg-gradient-to-b from-cyan-400 to-fuchsia-400"></div>
+      <h2 class="text-sm font-semibold tracking-wide">Recent Captures</h2>
+      <span class="text-[10px] font-mono text-gray-500">· 6 new</span>
+    </div>
+    <button class="text-[11px] font-medium text-cyan-300 flex items-center gap-0.5">
+      Sort
+      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </div>
+
+  <!-- Rhythm Cards List -->
+  <div class="relative z-10 px-6 space-y-3">
+
+    <!-- Card 1 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <!-- Waveform thumbnail -->
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf1" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf1)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="2,20 5,12 8,28 11,8 14,32 17,15 20,25 23,5 26,35 29,18 32,22 35,10 38,30 41,14 44,26 47,12 50,28 53,18 56,22 58,20"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-cyan-400">00:14</div>
+        </div>
+        <!-- Info -->
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <h3 class="text-sm font-semibold truncate">Industrial Pulse</h3>
+          </div>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Washing Machine
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· 84 BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">PERC</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">LOOP</span>
+            <span class="text-[9px] text-gray-500 ml-auto">Today</span>
+          </div>
+        </div>
+        <!-- Play button -->
+        <button data-action="toast:Playing Industrial Pulse" class="shrink-0 w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-cyan-500/30 active:scale-95 transition">
+          <svg class="w-5 h-5 text-black ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf2" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf2)" stroke-width="1.5" stroke-linecap="round" points="2,20 6,20 6,10 10,10 10,30 14,30 14,8 18,8 18,32 22,32 22,12 26,12 26,28 30,28 30,6 34,6 34,34 38,34 38,16 42,16 42,24 46,24 46,14 50,14 50,26 54,26 54,20 58,20"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-fuchsia-400">00:22</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold truncate mb-0.5">Ceiling Fan Swirl</h3>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Ceiling Fan
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· 62 BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">AMBIENT</span>
+            <span class="text-[9px] text-gray-500 ml-auto">Today</span>
+          </div>
+        </div>
+        <button data-action="toast:Playing Ceiling Fan Swirl" class="shrink-0 w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center active:bg-white/10 transition">
+          <svg class="w-5 h-5 text-cyan-300 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf3" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="2,22 4,22 4,4 6,4 6,36 8,36 8,22 12,22 12,8 14,8 14,32 16,32 16,22 20,22 20,6 22,6 22,34 24,34 24,22 28,22 28,10 30,10 30,30 32,30 32,22 36,22 36,4 38,4 38,36 40,36 40,22 44,22 44,12 46,12 46,28 48,28 48,22 52,22 52,8 54,8 54,32 56,32 56,22 58,22"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-cyan-400">00:08</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold truncate mb-0.5">Train Tracks Rattle</h3>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Subway Rail
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· 128 BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">PERC</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">METAL</span>
+            <span class="text-[9px] text-gray-500 ml-auto">Yesterday</span>
+          </div>
+        </div>
+        <button data-action="toast:Playing Train Tracks Rattle" class="shrink-0 w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center active:bg-white/10 transition">
+          <svg class="w-5 h-5 text-cyan-300 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf4" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf4)" stroke-width="1.5" stroke-linecap="round" points="2,20 3,14 4,26 5,10 6,30 7,16 8,24 9,8 10,32 11,18 12,22 13,12 14,28 15,14 16,26 17,10 18,30 19,18 20,22 21,12 22,28 23,16 24,24 25,8 26,32 27,14 28,26 29,18 30,22 31,10 32,30 33,14 34,26 35,8 36,32 37,16 38,24 39,12 40,28 41,18 42,22 43,14 44,26 45,10 46,30 47,18 48,22 49,12 50,28 51,16 52,24 53,20 54,18 55,22 56,20 57,20 58,20"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-fuchsia-400">00:11</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold truncate mb-0.5">Coffee Grinder Buzz</h3>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Coffee Grinder
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· 142 BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">NOISE</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">SHORT</span>
+            <span class="text-[9px] text-gray-500 ml-auto">Yesterday</span>
+          </div>
+        </div>
+        <button data-action="toast:Playing Coffee Grinder Buzz" class="shrink-0 w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center active:bg-white/10 transition">
+          <svg class="w-5 h-5 text-cyan-300 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 5 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf5" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf5)" stroke-width="1.5" stroke-linecap="round" points="2,20 4,18 6,22 8,16 10,24 12,14 14,26 16,18 18,22 20,12 22,28 24,20 26,20 28,16 30,24 32,14 34,26 36,20 38,18 40,22 42,14 44,26 46,20 48,16 50,24 52,20 54,18 56,22 58,20"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-cyan-400">00:34</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold truncate mb-0.5">Rain on Window</h3>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Apartment Window
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· — BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">AMBIENT</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">TEXTURE</span>
+            <span class="text-[9px] text-gray-500 ml-auto">2d ago</span>
+          </div>
+        </div>
+        <button data-action="toast:Playing Rain on Window" class="shrink-0 w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center active:bg-white/10 transition">
+          <svg class="w-5 h-5 text-cyan-300 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Card 6 -->
+    <div class="group relative bg-gradient-to-br from-white/[0.07] to-white/[0.02] border border-white/10 rounded-2xl p-3.5 backdrop-blur-sm overflow-hidden">
+      <div class="absolute top-0 right-0 w-32 h-32 bg-fuchsia-500/5 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="flex items-center gap-3">
+        <div class="relative shrink-0 w-16 h-16 rounded-xl bg-[#0a0a0a] border border-white/10 flex items-center justify-center overflow-hidden">
+          <svg class="w-14 h-10" viewBox="0 0 60 40" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="wf6" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#22d3ee"/>
+                <stop offset="100%" stop-color="#d946ef"/>
+              </linearGradient>
+            </defs>
+            <polyline fill="none" stroke="url(#wf6)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" points="2,20 6,6 10,34 14,6 18,34 22,6 26,34 30,10 34,30 38,14 42,26 46,12 50,28 54,18 58,20"/>
+          </svg>
+          <div class="absolute bottom-1 right-1 text-[8px] font-mono text-fuchsia-400">00:17</div>
+        </div>
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold truncate mb-0.5">Keyboard Clatter</h3>
+          <div class="flex items-center gap-1.5 mb-1.5">
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-fuchsia-500/10 border border-fuchsia-500/20 text-[9px] font-semibold text-fuchsia-300">
+              <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6"/></svg>
+              Mech Keyboard
+            </span>
+            <span class="text-[9px] font-mono text-gray-500">· 104 BPM</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-300 font-mono">PERC</span>
+            <span class="text-[9px] px-1.5 py-0.5 rounded bg-white/5 text-gray-400 font-mono">HI-HAT</span>
+            <span class="text-[9px] text-gray-500 ml-auto">3d ago</span>
+          </div>
+        </div>
+        <button data-action="toast:Playing Keyboard Clatter" class="shrink-0 w-12 h-12 rounded-full bg-white/5 border border-white/15 flex items-center justify-center active:bg-white/10 transition">
+          <svg class="w-5 h-5 text-cyan-300 ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Floating Action Button -->
+  <button data-action="toast:Import audio file" class="fixed bottom-28 right-5 z-30 w-14 h-14 rounded-full bg-gradient-to-br from-fuchsia-500 to-cyan-500 flex items-center justify-center shadow-2xl shadow-fuchsia-500/40 active:scale-95 transition ring-2 ring-white/10">
+    <svg class="w-6 h-6 text-black" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+  </button>
+
+  <!-- Bottom Tab Bar -->
+  <div class="fixed bottom-0 left-0 right-0 z-20 px-4 pb-4 pt-2">
+    <div class="max-w-sm mx-auto bg-[#0a0a0a]/95 backdrop-blur-xl border border-white/10 rounded-2xl px-2 py-2 flex items-center justify-around shadow-2xl shadow-black/50">
+      <button data-navigate="capture" class="flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-gray-500 active:bg-white/5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
+        <span class="text-[9px] font-semibold tracking-wide">Capture</span>
+      </button>
+      <button data-navigate="library" class="flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-cyan-300 bg-gradient-to-b from-cyan-500/10 to-transparent">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/></svg>
+        <span class="text-[9px] font-semibold tracking-wide">Library</span>
+      </button>
+      <button data-navigate="mixer" class="flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-gray-500 active:bg-white/5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        <span class="text-[9px] font-semibold tracking-wide">Mixer</span>
+      </button>
+      <button data-navigate="export" class="flex flex-col items-center gap-0.5 py-1.5 px-3 rounded-xl text-gray-500 active:bg-white/5">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+        <span class="text-[9px] font-semibold tracking-wide">Export</span>
+      </button>
+    </div>
+  </div>
+</div></div>
+<script>
+(function() {
+  var root = document.getElementById('root');
+  var selectMode = false;
+  var selection = []; // array of {path:number[], el:Element}
+  var rubber = null;
+  var overlays = null;
+  var hoverOverlay = null;
+  var dragStart = null;
+
+  function pathOf(el) {
+    var p = [];
+    var cur = el;
+    while (cur && cur !== root) {
+      var parent = cur.parentNode;
+      if (!parent) return null;
+      var idx = Array.prototype.indexOf.call(parent.children, cur);
+      if (idx < 0) return null;
+      p.unshift(idx);
+      cur = parent;
+    }
+    return p;
+  }
+  function elFromPath(p) {
+    var cur = root;
+    for (var i = 0; i < p.length; i++) {
+      if (!cur || !cur.children || p[i] >= cur.children.length) return null;
+      cur = cur.children[p[i]];
+    }
+    return cur;
+  }
+  function ensureOverlaysHost() {
+    if (!overlays) {
+      overlays = document.createElement('div');
+      overlays.className = 'ss-overlays';
+      document.body.appendChild(overlays);
+    }
+    return overlays;
+  }
+  function clearOverlays() {
+    if (overlays) overlays.innerHTML = '';
+  }
+  function paintOverlays() {
+    var host = ensureOverlaysHost();
+    host.innerHTML = '';
+    selection.forEach(function(item) {
+      if (!item.el || !item.el.isConnected) return;
+      var r = item.el.getBoundingClientRect();
+      var d = document.createElement('div');
+      d.className = 'ss-overlay';
+      d.style.left = r.left + 'px';
+      d.style.top = r.top + 'px';
+      d.style.width = r.width + 'px';
+      d.style.height = r.height + 'px';
+      host.appendChild(d);
+    });
+  }
+  function postSelection() {
+    var payload = selection.map(function(it) {
+      return { path: it.path, outerHTML: it.el ? it.el.outerHTML : '' };
+    }).filter(function(x) { return x.outerHTML; });
+    parent.postMessage({ type: 'apmaker:selection', items: payload }, '*');
+  }
+  function clearSelection() {
+    selection = [];
+    clearOverlays();
+    postSelection();
+  }
+  function rectsIntersect(a, b) {
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+  function rectContains(outer, inner) {
+    return inner.left >= outer.left && inner.right <= outer.right
+        && inner.top >= outer.top && inner.bottom <= outer.bottom;
+  }
+
+  function collectInRect(rect) {
+    var hits = [];
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (!rectsIntersect(rect, r)) continue;
+      if (!rectContains(rect, r)) continue;
+      hits.push(el);
+    }
+    // Drop any element whose ancestor is also in hits — keep top-most containers.
+    var hitSet = new Set(hits);
+    var top = hits.filter(function(el) {
+      var p = el.parentElement;
+      while (p && p !== root) {
+        if (hitSet.has(p)) return false;
+        p = p.parentElement;
+      }
+      return true;
+    });
+    return top;
+  }
+
+  function setSelectMode(on) {
+    selectMode = !!on;
+    document.body.classList.toggle('ss-mode-select', selectMode);
+    if (!selectMode) {
+      clearSelection();
+      if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+      hoverOverlay = null;
+      if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+      rubber = null;
+      dragStart = null;
+    }
+  }
+
+  // === interact mode state ===
+  var interactMode = false;
+  var interactHoverOverlay = null;
+  var interactPendingOverlay = null;
+  // CSS selector for elements eligible to receive a click in interact mode.
+  // Anything already has navigate/action is included — user can re-wire it.
+  var INTERACT_TARGET_SEL = 'button, a, [role="button"], input, [data-action], [data-navigate]';
+  function isInteractTarget(el) {
+    if (!el || el === root) return false;
+    if (!root.contains(el)) return false;
+    return el.matches && el.matches(INTERACT_TARGET_SEL);
+  }
+  function nearestInteractTarget(el) {
+    if (!el) return null;
+    // Prefer the closest matching ancestor (handles clicks on icon inside button).
+    if (el.closest) return el.closest(INTERACT_TARGET_SEL);
+    return null;
+  }
+  function setInteractMode(on) {
+    interactMode = !!on;
+    document.body.classList.toggle('ss-mode-interact', interactMode);
+    if (!interactMode) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      clearInteractPending();
+    }
+  }
+  function paintInteractHover(el) {
+    if (!el) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      return;
+    }
+    var r = el.getBoundingClientRect();
+    if (!interactHoverOverlay) {
+      interactHoverOverlay = document.createElement('div');
+      interactHoverOverlay.className = 'ss-interact-hover';
+      ensureOverlaysHost().appendChild(interactHoverOverlay);
+    }
+    interactHoverOverlay.style.left = r.left + 'px';
+    interactHoverOverlay.style.top = r.top + 'px';
+    interactHoverOverlay.style.width = r.width + 'px';
+    interactHoverOverlay.style.height = r.height + 'px';
+  }
+  function setInteractPending(path) {
+    clearInteractPending();
+    if (!path) return;
+    var el = elFromPath(path);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    interactPendingOverlay = document.createElement('div');
+    interactPendingOverlay.className = 'ss-interact-pending';
+    interactPendingOverlay.style.left = r.left + 'px';
+    interactPendingOverlay.style.top = r.top + 'px';
+    interactPendingOverlay.style.width = r.width + 'px';
+    interactPendingOverlay.style.height = r.height + 'px';
+    ensureOverlaysHost().appendChild(interactPendingOverlay);
+  }
+  function clearInteractPending() {
+    if (interactPendingOverlay && interactPendingOverlay.parentNode) {
+      interactPendingOverlay.parentNode.removeChild(interactPendingOverlay);
+    }
+    interactPendingOverlay = null;
+  }
+
+  // === data-action interpreter (declarative in-screen interactions) ===
+  function $id(id) { return document.getElementById(id); }
+  function runActions(spec) {
+    if (!spec) return;
+    var parts = spec.split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var raw = parts[i].trim();
+      if (!raw) continue;
+      var colon = raw.indexOf(':');
+      if (colon < 0) { console.warn('[ss] bad data-action (no verb):', raw); continue; }
+      var verb = raw.slice(0, colon).trim();
+      var rest = raw.slice(colon + 1);
+      try {
+        if (verb === 'open') {
+          var oel = $id(rest.trim()); if (oel) oel.classList.remove('hidden');
+        } else if (verb === 'close') {
+          var cel = $id(rest.trim()); if (cel) cel.classList.add('hidden');
+        } else if (verb === 'toggle') {
+          var tel = $id(rest.trim()); if (tel) tel.classList.toggle('hidden');
+        } else if (verb === 'toast') {
+          showToast(rest);
+        } else if (verb === 'set-text') {
+          var sc = rest.indexOf(':');
+          if (sc < 0) { console.warn('[ss] bad set-text (need id:text):', raw); continue; }
+          var sel = $id(rest.slice(0, sc).trim());
+          if (sel) sel.textContent = rest.slice(sc + 1);
+        } else if (verb === 'add-class' || verb === 'remove-class') {
+          var ac = rest.indexOf(':');
+          if (ac < 0) { console.warn('[ss] bad ' + verb + ' (need id:cls):', raw); continue; }
+          var ael = $id(rest.slice(0, ac).trim());
+          if (ael) ael.classList[verb === 'add-class' ? 'add' : 'remove'](rest.slice(ac + 1).trim());
+        } else {
+          console.warn('[ss] unknown data-action verb:', verb);
+        }
+      } catch (err) {
+        console.warn('[ss] data-action failed:', raw, err);
+      }
+    }
+  }
+  var toastHost = null;
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastHost) {
+      toastHost = document.createElement('div');
+      toastHost.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);'
+        + 'z-index:2147483647;pointer-events:none;'
+        + 'background:rgba(17,24,39,0.92);color:#fff;font-size:13px;padding:8px 14px;'
+        + 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.25);opacity:0;transition:opacity .15s;';
+      document.body.appendChild(toastHost);
+    }
+    toastHost.textContent = msg;
+    toastHost.style.opacity = '1';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { if (toastHost) toastHost.style.opacity = '0'; }, 2500);
+  }
+
+  // === message channel from parent ===
+  window.addEventListener('message', function(e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'apmaker:setHtml' && typeof d.html === 'string') {
+      selection = [];
+      clearOverlays();
+      clearInteractPending();
+      root.innerHTML = d.html;
+      postSelection();
+    } else if (d.type === 'apmaker:setSelectMode') {
+      setSelectMode(!!d.on);
+    } else if (d.type === 'apmaker:setInteractMode') {
+      setInteractMode(!!d.on);
+    } else if (d.type === 'apmaker:interact-pending') {
+      setInteractPending(Array.isArray(d.path) ? d.path : null);
+    } else if (d.type === 'apmaker:clearSelection') {
+      clearSelection();
+    }
+  });
+
+  // === navigation + data-action + interact mode ===
+  document.addEventListener('click', function(e) {
+    if (selectMode) { e.preventDefault(); e.stopPropagation(); return; }
+    if (interactMode) {
+      e.preventDefault(); e.stopPropagation();
+      var picked = nearestInteractTarget(e.target);
+      if (!picked) return;
+      var p = pathOf(picked);
+      if (!p) return;
+      var r = picked.getBoundingClientRect();
+      parent.postMessage({
+        type: 'apmaker:interact-target',
+        path: p,
+        outerHTML: picked.outerHTML,
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom, right: r.right },
+      }, '*');
+      return;
+    }
+    var actionEl = e.target && e.target.closest && e.target.closest('[data-action]');
+    if (actionEl) {
+      e.preventDefault();
+      runActions(actionEl.getAttribute('data-action') || '');
+      return;
+    }
+    var t = e.target && e.target.closest && e.target.closest('[data-navigate]');
+    if (t) {
+      e.preventDefault();
+      parent.postMessage({ type: 'apmaker:navigate', to: t.getAttribute('data-navigate') }, '*');
+    }
+  }, true);
+  document.addEventListener('submit', function(e){ e.preventDefault(); }, true);
+
+  // === rubber-band selection ===
+  document.addEventListener('mousedown', function(e) {
+    if (!selectMode) return;
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    dragStart = { x: e.clientX, y: e.clientY, additive: e.shiftKey };
+    rubber = document.createElement('div');
+    rubber.className = 'ss-rubber';
+    rubber.style.left = e.clientX + 'px';
+    rubber.style.top = e.clientY + 'px';
+    rubber.style.width = '0px';
+    rubber.style.height = '0px';
+    document.body.appendChild(rubber);
+  }, true);
+  document.addEventListener('mousemove', function(e) {
+    if (interactMode) {
+      var picked = nearestInteractTarget(document.elementFromPoint(e.clientX, e.clientY));
+      paintInteractHover(picked);
+      return;
+    }
+    if (selectMode && !dragStart) {
+      // Hover indicator on the element under the cursor (top-most non-root).
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      while (el && el !== root && el.parentElement && el.parentElement !== root && el.tagName !== 'BODY') {
+        // Walk to first ancestor that is a direct/indirect child of root.
+        if (root.contains(el)) break;
+        el = el.parentElement;
+      }
+      if (!el || !root.contains(el) || el === root) {
+        if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+        hoverOverlay = null;
+        return;
+      }
+      var r = el.getBoundingClientRect();
+      if (!hoverOverlay) {
+        hoverOverlay = document.createElement('div');
+        hoverOverlay.className = 'ss-overlay-hover';
+        ensureOverlaysHost().appendChild(hoverOverlay);
+      }
+      hoverOverlay.style.left = r.left + 'px';
+      hoverOverlay.style.top = r.top + 'px';
+      hoverOverlay.style.width = r.width + 'px';
+      hoverOverlay.style.height = r.height + 'px';
+      return;
+    }
+    if (!selectMode || !dragStart || !rubber) return;
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    rubber.style.left = x1 + 'px';
+    rubber.style.top = y1 + 'px';
+    rubber.style.width = (x2 - x1) + 'px';
+    rubber.style.height = (y2 - y1) + 'px';
+  }, true);
+  document.addEventListener('mouseup', function(e) {
+    if (!selectMode || !dragStart) return;
+    e.preventDefault(); e.stopPropagation();
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    var rect = { left: x1, top: y1, right: x2, bottom: y2 };
+    var w = x2 - x1, h = y2 - y1;
+    var additive = dragStart.additive;
+    dragStart = null;
+    if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+    rubber = null;
+
+    var hits;
+    if (w < 4 && h < 4) {
+      // Treat as click — pick the topmost element under the cursor (relative to root).
+      var pt = document.elementFromPoint(x1, y1);
+      hits = (pt && root.contains(pt) && pt !== root) ? [pt] : [];
+    } else {
+      hits = collectInRect(rect);
+    }
+
+    if (!additive) selection = [];
+    var existingPaths = new Set(selection.map(function(it) { return it.path.join(','); }));
+    hits.forEach(function(el) {
+      var p = pathOf(el);
+      if (!p) return;
+      var key = p.join(',');
+      if (existingPaths.has(key)) return;
+      existingPaths.add(key);
+      selection.push({ path: p, el: el });
+    });
+    paintOverlays();
+    postSelection();
+  }, true);
+
+  // ESC clears selection. Also clear on click outside any current selection
+  // when in select mode and not drag-selecting.
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (selectMode) { e.preventDefault(); clearSelection(); }
+    if (interactMode) {
+      e.preventDefault();
+      paintInteractHover(null);
+      clearInteractPending();
+      // Tell parent to close composer / clear interactTarget.
+      parent.postMessage({ type: 'apmaker:interact-cancel' }, '*');
+    }
+  }, true);
+
+  // Keep overlays aligned on scroll/resize/content updates.
+  window.addEventListener('scroll', paintOverlays, true);
+  window.addEventListener('resize', paintOverlays);
+  var mo = new MutationObserver(function() {
+    // Drop selection items whose element detached.
+    selection = selection.filter(function(it) { return it.el && it.el.isConnected; });
+    paintOverlays();
+  });
+  mo.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+})();
+</script>
+</body>
+</html>

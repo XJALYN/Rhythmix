@@ -1,0 +1,488 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		17451BBE1B217701A427009E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 6D7F4F1FF5B12DFD4E504864 /* Assets.xcassets */; };
+		1F40E1D772E7355E33229EBB /* DrumSoundEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E4118E4DAF29E339EAA543 /* DrumSoundEngine.swift */; };
+		23D49A24EF61A7D8D96AFEDA /* LifeMixerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7307C3F406BB88CDDB2BD8C0 /* LifeMixerView.swift */; };
+		2E2B42835EA8B461B126A2F1 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A76117AC9BAF918FF3664F2E /* SettingsView.swift */; };
+		2FF0D5FF40DC3DC43BCA8EB5 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 6515FC3216C229928EB2F630 /* Localizable.strings */; };
+		3FE6C113F2FEB4514F26598C /* MainTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE7999E9326B695806C07F2A /* MainTabView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* AppIntroductionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* AppIntroductionView.swift */; };
+		AD12F8CE896D11856994AB3D /* ExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8923C4B5ACAED107B80111D /* ExportService.swift */; };
+		B2291069C04308B6749CB586 /* MotionCaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B100F8185F6355BA349820 /* MotionCaptureService.swift */; };
+		B254B9319AD53966B7B3E2F7 /* RhythmCollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 430BC644E0C33F1533A9065B /* RhythmCollectionView.swift */; };
+		B2ADBCCD9A452973D1D8FDE3 /* CaptureStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F3E430E7B333DBFC20BDA7A /* CaptureStudioView.swift */; };
+		CB4A018DF3E0D0E0ABB5751A /* RhythmStorageService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876DE63DD393D1D0777480EC /* RhythmStorageService.swift */; };
+		CF79CFE6EDB54D55D8D3BAA4 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92EF64999C779CA85864E472 /* AppState.swift */; };
+		D1F1AC7645A65B13C35E6FB8 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5A714550B3E1746C54B58C24 /* InfoPlist.strings */; };
+		D59C0BEB2E1D54E4C39209AD /* RhythmOfThingsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD368D78758CBDA3F74F0E9B /* RhythmOfThingsApp.swift */; };
+		D861A9AF0E887E3DAD26911D /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 582228DF54C8D07667D6D74A /* LanguageManager.swift */; };
+		E3D04329E8E58204AC419503 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = E84E27A12708BC02AC24625A /* Theme.swift */; };
+		E5B7EDF444B1B75B7D15496F /* ShareSaveView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D46147D584E982BE0753FAD /* ShareSaveView.swift */; };
+		ED305725FB7A1D7B3E6B9A4B /* RhythmClip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 922B7FE61489AEE70E73E77E /* RhythmClip.swift */; };
+		FC1A2761438C895855606C51 /* AudioMixerService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D053423A168D9DA4C37768F /* AudioMixerService.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		0CC60399DBB3D175775D4E7C /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		20F49E505D37C7E71D8BA5BD /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/Localizable.strings; sourceTree = "<group>"; };
+		24A2D1D904F8EAE756D94B52 /* RhythmOfThings.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RhythmOfThings.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		380713E492339769042D42B0 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
+		430BC644E0C33F1533A9065B /* RhythmCollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmCollectionView.swift; sourceTree = "<group>"; };
+		4D46147D584E982BE0753FAD /* ShareSaveView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareSaveView.swift; sourceTree = "<group>"; };
+		582228DF54C8D07667D6D74A /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
+		5C07EEAD82B032A762750FC8 /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/Localizable.strings; sourceTree = "<group>"; };
+		5D053423A168D9DA4C37768F /* AudioMixerService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioMixerService.swift; sourceTree = "<group>"; };
+		615DBA94DD20220B8E4FE487 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		63B100F8185F6355BA349820 /* MotionCaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MotionCaptureService.swift; sourceTree = "<group>"; };
+		6D7F4F1FF5B12DFD4E504864 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7307C3F406BB88CDDB2BD8C0 /* LifeMixerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LifeMixerView.swift; sourceTree = "<group>"; };
+		7F3E430E7B333DBFC20BDA7A /* CaptureStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureStudioView.swift; sourceTree = "<group>"; };
+		876DE63DD393D1D0777480EC /* RhythmStorageService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmStorageService.swift; sourceTree = "<group>"; };
+		8C46D4BC13BC5B070C068294 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
+		90E4118E4DAF29E339EAA543 /* DrumSoundEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DrumSoundEngine.swift; sourceTree = "<group>"; };
+		922B7FE61489AEE70E73E77E /* RhythmClip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmClip.swift; sourceTree = "<group>"; };
+		92EF64999C779CA85864E472 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		A76117AC9BAF918FF3664F2E /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* AppIntroductionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntroductionView.swift; sourceTree = "<group>"; };
+		D8923C4B5ACAED107B80111D /* ExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportService.swift; sourceTree = "<group>"; };
+		DC050C080A81BE491C9AD8C5 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/InfoPlist.strings"; sourceTree = "<group>"; };
+		E674C1DD4F4CB2C61E8001BD /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/Localizable.strings; sourceTree = "<group>"; };
+		E84E27A12708BC02AC24625A /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		EE7999E9326B695806C07F2A /* MainTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainTabView.swift; sourceTree = "<group>"; };
+		FD368D78758CBDA3F74F0E9B /* RhythmOfThingsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RhythmOfThingsApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		1F677C5A2540E19C966781FF = {
+			isa = PBXGroup;
+			children = (
+				5ECD5DAC8E6BB33F46F846FE /* RhythmOfThings */,
+				B6D01602E4FD2E0C93BAAB31 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		280D3E9A01223CEDF6F36FEF /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				922B7FE61489AEE70E73E77E /* RhythmClip.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		2B35038BAEA0809704855B28 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				5D053423A168D9DA4C37768F /* AudioMixerService.swift */,
+				90E4118E4DAF29E339EAA543 /* DrumSoundEngine.swift */,
+				D8923C4B5ACAED107B80111D /* ExportService.swift */,
+				582228DF54C8D07667D6D74A /* LanguageManager.swift */,
+				63B100F8185F6355BA349820 /* MotionCaptureService.swift */,
+				876DE63DD393D1D0777480EC /* RhythmStorageService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		358BA5EF374E8E9D1B055530 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				7F3E430E7B333DBFC20BDA7A /* CaptureStudioView.swift */,
+				B2C3D4E5F60718293A4B5C6D /* AppIntroductionView.swift */,
+				7307C3F406BB88CDDB2BD8C0 /* LifeMixerView.swift */,
+				EE7999E9326B695806C07F2A /* MainTabView.swift */,
+				430BC644E0C33F1533A9065B /* RhythmCollectionView.swift */,
+				A76117AC9BAF918FF3664F2E /* SettingsView.swift */,
+				4D46147D584E982BE0753FAD /* ShareSaveView.swift */,
+				B084899E4ABFE2C2E40150AA /* Components */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		5ECD5DAC8E6BB33F46F846FE /* RhythmOfThings */ = {
+			isa = PBXGroup;
+			children = (
+				6D7F4F1FF5B12DFD4E504864 /* Assets.xcassets */,
+				6E9B6F0DA757578E68DF40A2 /* App */,
+				280D3E9A01223CEDF6F36FEF /* Models */,
+				F5803CB9208E4A242D51CEED /* Resources */,
+				2B35038BAEA0809704855B28 /* Services */,
+				358BA5EF374E8E9D1B055530 /* Views */,
+			);
+			path = RhythmOfThings;
+			sourceTree = "<group>";
+		};
+		6E9B6F0DA757578E68DF40A2 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				92EF64999C779CA85864E472 /* AppState.swift */,
+				FD368D78758CBDA3F74F0E9B /* RhythmOfThingsApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		B084899E4ABFE2C2E40150AA /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				E84E27A12708BC02AC24625A /* Theme.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		B6D01602E4FD2E0C93BAAB31 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				24A2D1D904F8EAE756D94B52 /* RhythmOfThings.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F5803CB9208E4A242D51CEED /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				5A714550B3E1746C54B58C24 /* InfoPlist.strings */,
+				6515FC3216C229928EB2F630 /* Localizable.strings */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		546D8AD91083B1D36B5F1646 /* RhythmOfThings */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 46E37C2E0616E81C3F15C777 /* Build configuration list for PBXNativeTarget "RhythmOfThings" */;
+			buildPhases = (
+				A5677C399349EE77F9543987 /* Sources */,
+				3560534AF804E4189C3BA133 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = RhythmOfThings;
+			packageProductDependencies = (
+			);
+			productName = RhythmOfThings;
+			productReference = 24A2D1D904F8EAE756D94B52 /* RhythmOfThings.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		58F2AD54EB34BFB2EB53C29F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1500;
+			};
+			buildConfigurationList = 8661EA2E9447ECF9E7F27C21 /* Build configuration list for PBXProject "RhythmOfThings" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+				es,
+				ja,
+				ko,
+				"zh-Hans",
+			);
+			mainGroup = 1F677C5A2540E19C966781FF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B6D01602E4FD2E0C93BAAB31 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				546D8AD91083B1D36B5F1646 /* RhythmOfThings */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		3560534AF804E4189C3BA133 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				17451BBE1B217701A427009E /* Assets.xcassets in Resources */,
+				D1F1AC7645A65B13C35E6FB8 /* InfoPlist.strings in Resources */,
+				2FF0D5FF40DC3DC43BCA8EB5 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		A5677C399349EE77F9543987 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CF79CFE6EDB54D55D8D3BAA4 /* AppState.swift in Sources */,
+				FC1A2761438C895855606C51 /* AudioMixerService.swift in Sources */,
+				B2ADBCCD9A452973D1D8FDE3 /* CaptureStudioView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* AppIntroductionView.swift in Sources */,
+				1F40E1D772E7355E33229EBB /* DrumSoundEngine.swift in Sources */,
+				AD12F8CE896D11856994AB3D /* ExportService.swift in Sources */,
+				D861A9AF0E887E3DAD26911D /* LanguageManager.swift in Sources */,
+				23D49A24EF61A7D8D96AFEDA /* LifeMixerView.swift in Sources */,
+				3FE6C113F2FEB4514F26598C /* MainTabView.swift in Sources */,
+				B2291069C04308B6749CB586 /* MotionCaptureService.swift in Sources */,
+				ED305725FB7A1D7B3E6B9A4B /* RhythmClip.swift in Sources */,
+				B254B9319AD53966B7B3E2F7 /* RhythmCollectionView.swift in Sources */,
+				D59C0BEB2E1D54E4C39209AD /* RhythmOfThingsApp.swift in Sources */,
+				CB4A018DF3E0D0E0ABB5751A /* RhythmStorageService.swift in Sources */,
+				2E2B42835EA8B461B126A2F1 /* SettingsView.swift in Sources */,
+				E5B7EDF444B1B75B7D15496F /* ShareSaveView.swift in Sources */,
+				E3D04329E8E58204AC419503 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXVariantGroup section */
+		5A714550B3E1746C54B58C24 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				615DBA94DD20220B8E4FE487 /* en */,
+				0CC60399DBB3D175775D4E7C /* ja */,
+				DC050C080A81BE491C9AD8C5 /* zh-Hans */,
+			);
+			name = InfoPlist.strings;
+			sourceTree = "<group>";
+		};
+		6515FC3216C229928EB2F630 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				8C46D4BC13BC5B070C068294 /* en */,
+				20F49E505D37C7E71D8BA5BD /* es */,
+				E674C1DD4F4CB2C61E8001BD /* ja */,
+				5C07EEAD82B032A762750FC8 /* ko */,
+				380713E492339769042D42B0 /* zh-Hans */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		0BC5271ABCB7331DFC3ECF0C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Rhythmix may use the microphone when importing external audio.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Rhythmix uses motion sensors to capture rhythm from everyday movements.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		1F2F6ABB36FAC2D79428AA7C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Rhythmix may use the microphone when importing external audio.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Rhythmix uses motion sensors to capture rhythm from everyday movements.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		367A7E8D0E62BC9ACB25810B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CFBundleLocalizations = "en zh-Hans ja ko es";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = QZ4K2F8H93;
+				INFOPLIST_KEY_CFBundleDisplayName = Rhythmix;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Rhythmix may use the microphone when importing external audio.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Rhythmix uses motion sensors to capture rhythm from everyday movements.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhythmofthings.app;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		6E29F42015548EB97616EEF5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CFBundleLocalizations = "en zh-Hans ja ko es";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 3;
+				DEVELOPMENT_TEAM = QZ4K2F8H93;
+				INFOPLIST_KEY_CFBundleDisplayName = Rhythmix;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Rhythmix may use the microphone when importing external audio.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Rhythmix uses motion sensors to capture rhythm from everyday movements.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UIStatusBarHidden = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = NO;
+				MARKETING_VERSION = 1.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rhythmofthings.app;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		46E37C2E0616E81C3F15C777 /* Build configuration list for PBXNativeTarget "RhythmOfThings" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6E29F42015548EB97616EEF5 /* Debug */,
+				367A7E8D0E62BC9ACB25810B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8661EA2E9447ECF9E7F27C21 /* Build configuration list for PBXProject "RhythmOfThings" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F2F6ABB36FAC2D79428AA7C /* Debug */,
+				0BC5271ABCB7331DFC3ECF0C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 58F2AD54EB34BFB2EB53C29F /* Project object */;
+}

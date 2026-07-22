@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #111; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  [data-navigate] { cursor: pointer; }
+  #root { min-height: 100vh; }
+
+  /* Selection mode visuals — never affect layout, only paint. */
+  .ss-mode-select, .ss-mode-select * { cursor: crosshair !important; }
+  .ss-mode-select [data-navigate] { cursor: crosshair !important; }
+  .ss-rubber {
+    position: fixed; pointer-events: none; z-index: 2147483646;
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px dashed #6366f1;
+    box-sizing: border-box;
+  }
+  .ss-overlays {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
+  }
+  .ss-overlay {
+    position: absolute;
+    outline: 2px solid #6366f1;
+    outline-offset: -1px;
+    background: rgba(99, 102, 241, 0.08);
+    box-sizing: border-box;
+    border-radius: 2px;
+  }
+  .ss-overlay-hover {
+    position: absolute;
+    outline: 1px dashed #6366f1;
+    background: rgba(99, 102, 241, 0.04);
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  /* Interact mode (auto-complete interactions). */
+  .ss-mode-interact, .ss-mode-interact * { cursor: pointer !important; }
+  .ss-interact-hover {
+    position: fixed;
+    outline: 2px solid #a855f7;
+    background: rgba(168, 85, 247, 0.10);
+    pointer-events: none;
+    box-sizing: border-box;
+    border-radius: 2px;
+    z-index: 2147483646;
+  }
+  .ss-interact-pending {
+    position: fixed;
+    background: rgba(168, 85, 247, 0.15);
+    outline: 2px dashed #a855f7;
+    pointer-events: none;
+    box-sizing: border-box;
+    z-index: 2147483646;
+  }
+</style>
+</head>
+<body>
+<div id="root"><div class="min-h-screen bg-[#121212] text-white font-sans relative overflow-hidden pb-32">
+  <!-- Ambient glows -->
+  <div class="absolute top-20 left-1/2 -translate-x-1/2 w-96 h-96 bg-fuchsia-500/10 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-40 -left-10 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Status Bar -->
+  <div class="relative z-10 px-6 pt-4 pb-2 flex items-center justify-between text-xs">
+    <div class="flex items-center gap-1.5">
+      <svg class="w-3.5 h-3.5 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+      <span class="text-cyan-400 font-mono tracking-wider">GYRO · 98%</span>
+    </div>
+    <div class="text-gray-500 font-mono">09:41</div>
+    <div class="flex items-center gap-1">
+      <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="18" height="10" rx="2"/><rect x="4" y="9" width="14" height="6" fill="currentColor"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="relative z-10 px-6 pt-2 pb-3 flex items-center justify-between">
+    <button data-navigate="mixer" class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:bg-white/10">
+      <svg class="w-5 h-5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    </button>
+    <div class="text-center">
+      <div class="text-[10px] uppercase tracking-[0.3em] text-fuchsia-400 font-semibold">Finalize</div>
+      <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-cyan-300 to-fuchsia-400 bg-clip-text text-transparent">Share &amp; Save</h1>
+    </div>
+    <button data-navigate="library" class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:bg-white/10">
+      <svg class="w-5 h-5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3z"/><path d="M14 3h7v7h-7z"/><path d="M14 14h7v7h-7z"/><path d="M3 14h7v7H3z"/></svg>
+    </button>
+  </div>
+
+  <!-- Waveform Preview -->
+  <div class="relative z-10 px-5 pt-4">
+    <div class="rounded-3xl border border-white/10 bg-gradient-to-b from-white/[0.04] to-white/[0.01] backdrop-blur-sm p-5">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="text-[10px] uppercase tracking-[0.25em] text-cyan-400 font-mono">Preview · Stereo</div>
+          <div class="text-sm text-gray-200 mt-0.5">48kHz · 24-bit Master</div>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono text-gray-400">
+          <span class="flex h-2 w-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_rgba(217,70,239,0.8)]"></span>
+          <span>02:47</span>
+        </div>
+      </div>
+
+      <!-- Waveform SVG -->
+      <div class="relative h-24 w-full">
+        <svg class="absolute inset-0 w-full h-full" viewBox="0 0 320 96" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="waveGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="55%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#d946ef"/>
+            </linearGradient>
+          </defs>
+          <!-- center line -->
+          <line x1="0" y1="48" x2="320" y2="48" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
+          <g stroke="url(#waveGrad)" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="48" x2="4" y2="44"/><line x1="4" y1="48" x2="4" y2="52"/>
+            <line x1="10" y1="48" x2="10" y2="38"/><line x1="10" y1="48" x2="10" y2="58"/>
+            <line x1="16" y1="48" x2="16" y2="30"/><line x1="16" y1="48" x2="16" y2="66"/>
+            <line x1="22" y1="48" x2="22" y2="36"/><line x1="22" y1="48" x2="22" y2="60"/>
+            <line x1="28" y1="48" x2="28" y2="22"/><line x1="28" y1="48" x2="28" y2="74"/>
+            <line x1="34" y1="48" x2="34" y2="34"/><line x1="34" y1="48" x2="34" y2="62"/>
+            <line x1="40" y1="48" x2="40" y2="18"/><line x1="40" y1="48" x2="40" y2="78"/>
+            <line x1="46" y1="48" x2="46" y2="30"/><line x1="46" y1="48" x2="46" y2="66"/>
+            <line x1="52" y1="48" x2="52" y2="40"/><line x1="52" y1="48" x2="52" y2="56"/>
+            <line x1="58" y1="48" x2="58" y2="26"/><line x1="58" y1="48" x2="58" y2="70"/>
+            <line x1="64" y1="48" x2="64" y2="14"/><line x1="64" y1="48" x2="64" y2="82"/>
+            <line x1="70" y1="48" x2="70" y2="32"/><line x1="70" y1="48" x2="70" y2="64"/>
+            <line x1="76" y1="48" x2="76" y2="22"/><line x1="76" y1="48" x2="76" y2="74"/>
+            <line x1="82" y1="48" x2="82" y2="38"/><line x1="82" y1="48" x2="82" y2="58"/>
+            <line x1="88" y1="48" x2="88" y2="20"/><line x1="88" y1="48" x2="88" y2="76"/>
+            <line x1="94" y1="48" x2="94" y2="28"/><line x1="94" y1="48" x2="94" y2="68"/>
+            <line x1="100" y1="48" x2="100" y2="12"/><line x1="100" y1="48" x2="100" y2="84"/>
+            <line x1="106" y1="48" x2="106" y2="34"/><line x1="106" y1="48" x2="106" y2="62"/>
+            <line x1="112" y1="48" x2="112" y2="24"/><line x1="112" y1="48" x2="112" y2="72"/>
+            <line x1="118" y1="48" x2="118" y2="40"/><line x1="118" y1="48" x2="118" y2="56"/>
+            <line x1="124" y1="48" x2="124" y2="16"/><line x1="124" y1="48" x2="124" y2="80"/>
+            <line x1="130" y1="48" x2="130" y2="30"/><line x1="130" y1="48" x2="130" y2="66"/>
+            <line x1="136" y1="48" x2="136" y2="22"/><line x1="136" y1="48" x2="136" y2="74"/>
+            <line x1="142" y1="48" x2="142" y2="36"/><line x1="142" y1="48" x2="142" y2="60"/>
+            <line x1="148" y1="48" x2="148" y2="18"/><line x1="148" y1="48" x2="148" y2="78"/>
+            <line x1="154" y1="48" x2="154" y2="32"/><line x1="154" y1="48" x2="154" y2="64"/>
+            <line x1="160" y1="48" x2="160" y2="26"/><line x1="160" y1="48" x2="160" y2="70"/>
+            <line x1="166" y1="48" x2="166" y2="40"/><line x1="166" y1="48" x2="166" y2="56"/>
+            <line x1="172" y1="48" x2="172" y2="20"/><line x1="172" y1="48" x2="172" y2="76"/>
+            <line x1="178" y1="48" x2="178" y2="30"/><line x1="178" y1="48" x2="178" y2="66"/>
+            <!-- played portion (brighter) ends around here -->
+            <line x1="184" y1="48" x2="184" y2="14"/><line x1="184" y1="48" x2="184" y2="82"/>
+            <line x1="190" y1="48" x2="190" y2="34"/><line x1="190" y1="48" x2="190" y2="62"/>
+            <!-- unplayed dimmed portion -->
+            <g opacity="0.35">
+              <line x1="196" y1="48" x2="196" y2="24"/><line x1="196" y1="48" x2="196" y2="72"/>
+              <line x1="202" y1="48" x2="202" y2="38"/><line x1="202" y1="48" x2="202" y2="58"/>
+              <line x1="208" y1="48" x2="208" y2="18"/><line x1="208" y1="48" x2="208" y2="78"/>
+              <line x1="214" y1="48" x2="214" y2="32"/><line x1="214" y1="48" x2="214" y2="64"/>
+              <line x1="220" y1="48" x2="220" y2="26"/><line x1="220" y1="48" x2="220" y2="70"/>
+              <line x1="226" y1="48" x2="226" y2="40"/><line x1="226" y1="48" x2="226" y2="56"/>
+              <line x1="232" y1="48" x2="232" y2="22"/><line x1="232" y1="48" x2="232" y2="74"/>
+              <line x1="238" y1="48" x2="238" y2="30"/><line x1="238" y1="48" x2="238" y2="66"/>
+              <line x1="244" y1="48" x2="244" y2="18"/><line x1="244" y1="48" x2="244" y2="78"/>
+              <line x1="250" y1="48" x2="250" y2="36"/><line x1="250" y1="48" x2="250" y2="60"/>
+              <line x1="256" y1="48" x2="256" y2="28"/><line x1="256" y1="48" x2="256" y2="68"/>
+              <line x1="262" y1="48" x2="262" y2="40"/><line x1="262" y1="48" x2="262" y2="56"/>
+              <line x1="268" y1="48" x2="268" y2="22"/><line x1="268" y1="48" x2="268" y2="74"/>
+              <line x1="274" y1="48" x2="274" y2="34"/><line x1="274" y1="48" x2="274" y2="62"/>
+              <line x1="280" y1="48" x2="280" y2="26"/><line x1="280" y1="48" x2="280" y2="70"/>
+              <line x1="286" y1="48" x2="286" y2="38"/><line x1="286" y1="48" x2="286" y2="58"/>
+              <line x1="292" y1="48" x2="292" y2="32"/><line x1="292" y1="48" x2="292" y2="64"/>
+              <line x1="298" y1="48" x2="298" y2="42"/><line x1="298" y1="48" x2="298" y2="54"/>
+              <line x1="304" y1="48" x2="304" y2="36"/><line x1="304" y1="48" x2="304" y2="60"/>
+              <line x1="310" y1="48" x2="310" y2="44"/><line x1="310" y1="48" x2="310" y2="52"/>
+              <line x1="316" y1="48" x2="316" y2="46"/><line x1="316" y1="48" x2="316" y2="50"/>
+            </g>
+          </g>
+          <!-- playhead -->
+          <line x1="192" y1="6" x2="192" y2="90" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="192" cy="6" r="4" fill="#ffffff"/>
+          <circle cx="192" cy="6" r="2" fill="#d946ef"/>
+        </svg>
+      </div>
+
+      <!-- Scrubber times -->
+      <div class="flex items-center justify-between mt-3 text-[10px] font-mono text-gray-500 tracking-wider">
+        <span>01:42</span>
+        <span>-01:05</span>
+      </div>
+
+      <!-- Playback controls -->
+      <div class="flex items-center justify-center gap-6 mt-3">
+        <button class="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:bg-white/10">
+          <svg class="w-5 h-5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+        </button>
+        <button class="w-16 h-16 rounded-full bg-gradient-to-br from-cyan-400 to-fuchsia-500 flex items-center justify-center shadow-[0_0_40px_rgba(217,70,239,0.5)] active:scale-95 transition">
+          <svg class="w-7 h-7 text-[#121212]" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <button class="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:bg-white/10">
+          <svg class="w-5 h-5 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Track metadata -->
+  <div class="relative z-10 px-5 pt-5">
+    <div class="text-[10px] uppercase tracking-[0.3em] text-cyan-400 font-mono mb-2">Track Details</div>
+    <div class="space-y-3">
+      <div>
+        <label class="text-[11px] text-gray-500 font-mono uppercase tracking-wider">Title</label>
+        <input type="text" value="Morning Coffee Percussion" class="mt-1 w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:border-fuchsia-400 focus:outline-none"/>
+      </div>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="text-[11px] text-gray-500 font-mono uppercase tracking-wider">Artist</label>
+          <input type="text" value="Kai Nomura" class="mt-1 w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-600 focus:border-fuchsia-400 focus:outline-none"/>
+        </div>
+        <div>
+          <label class="text-[11px] text-gray-500 font-mono uppercase tracking-wider">BPM</label>
+          <input type="text" value="92" class="mt-1 w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-sm text-white font-mono focus:border-fuchsia-400 focus:outline-none"/>
+        </div>
+      </div>
+      <div>
+        <label class="text-[11px] text-gray-500 font-mono uppercase tracking-wider">Tags</label>
+        <div class="mt-1.5 flex flex-wrap gap-2">
+          <span class="px-3 py-1 rounded-full text-xs bg-cyan-500/10 text-cyan-300 border border-cyan-400/30">#kitchen</span>
+          <span class="px-3 py-1 rounded-full text-xs bg-fuchsia-500/10 text-fuchsia-300 border border-fuchsia-400/30">#lofi</span>
+          <span class="px-3 py-1 rounded-full text-xs bg-white/5 text-gray-300 border border-white/10">#ambient</span>
+          <button class="px-3 py-1 rounded-full text-xs text-gray-500 border border-dashed border-white/15">+ add</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Format selection -->
+  <div class="relative z-10 px-5 pt-6">
+    <div class="flex items-center justify-between mb-3">
+      <div class="text-[10px] uppercase tracking-[0.3em] text-cyan-400 font-mono">Export Format</div>
+      <div class="text-[10px] text-gray-500 font-mono">1 of 3</div>
+    </div>
+    <div class="grid grid-cols-3 gap-2.5">
+      <!-- MP3 -->
+      <button class="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left active:bg-white/5">
+        <div class="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center mb-2">
+          <svg class="w-4 h-4 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="text-xs font-semibold text-gray-400">MP3</div>
+        <div class="text-[10px] text-gray-600 font-mono">320kbps</div>
+      </button>
+      <!-- WAV selected -->
+      <button class="rounded-2xl border border-fuchsia-400/60 bg-gradient-to-b from-fuchsia-500/15 to-cyan-500/5 p-3 text-left shadow-[0_0_25px_rgba(217,70,239,0.2)]">
+        <div class="w-9 h-9 rounded-lg bg-fuchsia-500/20 border border-fuchsia-400/40 flex items-center justify-center mb-2">
+          <svg class="w-4 h-4 text-fuchsia-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2l3-9 4 18 4-14 3 7h4"/></svg>
+        </div>
+        <div class="flex items-center gap-1">
+          <div class="text-xs font-semibold text-white">WAV</div>
+          <svg class="w-3 h-3 text-fuchsia-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <div class="text-[10px] text-fuchsia-200/70 font-mono">24-bit</div>
+      </button>
+      <!-- Video -->
+      <button class="rounded-2xl border border-white/10 bg-white/[0.03] p-3 text-left active:bg-white/5">
+        <div class="w-9 h-9 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center mb-2">
+          <svg class="w-4 h-4 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+        </div>
+        <div class="text-xs font-semibold text-gray-400">Video</div>
+        <div class="text-[10px] text-gray-600 font-mono">+viz</div>
+      </button>
+    </div>
+  </div>
+
+  <!-- Social sharing -->
+  <div class="relative z-10 px-5 pt-6">
+    <div class="text-[10px] uppercase tracking-[0.3em] text-cyan-400 font-mono mb-3">Share Directly</div>
+    <div class="flex items-center justify-between gap-3">
+      <button class="flex-1 rounded-2xl border border-white/10 bg-white/[0.03] py-3.5 flex items-center justify-center gap-2 active:bg-white/5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 via-pink-500 to-purple-600 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.2c3.2 0 3.6 0 4.8.1 1.2.1 1.8.2 2.2.4.6.2 1 .5 1.4.9.4.4.7.9.9 1.4.2.4.4 1 .4 2.2.1 1.2.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 1.2-.2 1.8-.4 2.2-.2.6-.5 1-.9 1.4-.4.4-.9.7-1.4.9-.4.2-1 .4-2.2.4-1.2.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-1.2-.1-1.8-.2-2.2-.4-.6-.2-1-.5-1.4-.9-.4-.4-.7-.9-.9-1.4-.2-.4-.4-1-.4-2.2-.1-1.2-.1-1.6-.1-4.8s0-3.6.1-4.8c.1-1.2.2-1.8.4-2.2.2-.6.5-1 .9-1.4.4-.4.9-.7 1.4-.9.4-.2 1-.4 2.2-.4 1.2-.1 1.6-.1 4.8-.1zm0 5.3a4.5 4.5 0 100 9 4.5 4.5 0 000-9zm5.4-.3a1.1 1.1 0 11-2.2 0 1.1 1.1 0 012.2 0zM12 9.7a2.3 2.3 0 110 4.6 2.3 2.3 0 010-4.6z"/></svg>
+        </div>
+        <span class="text-xs text-gray-300 font-medium">Instagram</span>
+      </button>
+      <button class="flex-1 rounded-2xl border border-white/10 bg-white/[0.03] py-3.5 flex items-center justify-center gap-2 active:bg-white/5">
+        <div class="w-8 h-8 rounded-lg bg-black border border-white/10 flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M19.6 6.3a4.4 4.4 0 01-2.5-1.8 4.4 4.4 0 01-5.1 0 4.4 4.4 0 01-5.1 0A4.4 4.4 0 014.4 6.3c-3 4.5-1.4 11.1 3.3 13.6a4.5 4.5 0 012.6-1.6 4.4 4.4 0 013.4-3v-2.4a6.3 6.3 0 01-2.7-.8l2-1.4a8.5 8.5 0 004.7 1.4V9.6c.8.5 1.6.9 2.5 1.1v4.6a4.4 4.4 0 01-2.6 1.6 4.4 4.4 0 01-1 .4v-4.4a8.5 8.5 0 002.7-.8l-2-1.4zM4.4 17.3"/></svg>
+        </div>
+        <span class="text-xs text-gray-300 font-medium">TikTok</span>
+      </button>
+      <button class="flex-1 rounded-2xl border border-white/10 bg-white/[0.03] py-3.5 flex items-center justify-center gap-2 active:bg-white/5">
+        <div class="w-8 h-8 rounded-lg bg-[#07C160] flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="currentColor"><path d="M8.7 4C5 4 2 6.6 2 9.9c0 1.9 1 3.6 2.7 4.8l-.7 2.1 2.4-1.2c.8.2 1.5.3 2.3.3.3 0 .5 0 .8-.1a4.5 4.5 0 01-.2-1.2c0-2.9 2.7-5.3 6-5.3.3 0 .5 0 .8.1C15.5 6.6 12.4 4 8.7 4zm-2.5 4a.9.9 0 110-1.8.9.9 0 010 1.8zm5 0a.9.9 0 110-1.8.9.9 0 010 1.8zM22 14.7c0-2.7-2.7-4.9-6-4.9s-6 2.2-6 4.9 2.7 4.9 6 4.9c.7 0 1.4-.1 2-.3l1.9 1-.6-1.7c1.5-1 2.7-2.4 2.7-3.9zm-8-1a.8.8 0 110-1.5.8.8 0 010 1.5zm4 0a.8.8 0 110-1.5.8.8 0 010 1.5z"/></svg>
+        </div>
+        <span class="text-xs text-gray-300 font-medium">WeChat</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Bottom Export bar -->
+  <div class="fixed bottom-0 left-0 right-0 z-20 px-5 pt-4 pb-8 bg-gradient-to-t from-[#121212] via-[#121212] to-transparent">
+    <div class="max-w-[390px] mx-auto">
+      <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <div class="w-1.5 h-1.5 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]"></div>
+          <span class="text-[10px] font-mono uppercase tracking-[0.25em] text-gray-500">Ready to render</span>
+        </div>
+        <span class="text-[10px] font-mono text-gray-500">~ 14.2 MB</span>
+      </div>
+      <button data-action="toast:Exporting Morning Coffee Percussion…" class="w-full py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-fuchsia-600 text-white font-bold text-base tracking-wide shadow-[0_10px_40px_rgba(217,70,239,0.45)] active:scale-[0.98] transition flex items-center justify-center gap-2">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export to Device
+      </button>
+    </div>
+  </div>
+</div></div>
+<script>
+(function() {
+  var root = document.getElementById('root');
+  var selectMode = false;
+  var selection = []; // array of {path:number[], el:Element}
+  var rubber = null;
+  var overlays = null;
+  var hoverOverlay = null;
+  var dragStart = null;
+
+  function pathOf(el) {
+    var p = [];
+    var cur = el;
+    while (cur && cur !== root) {
+      var parent = cur.parentNode;
+      if (!parent) return null;
+      var idx = Array.prototype.indexOf.call(parent.children, cur);
+      if (idx < 0) return null;
+      p.unshift(idx);
+      cur = parent;
+    }
+    return p;
+  }
+  function elFromPath(p) {
+    var cur = root;
+    for (var i = 0; i < p.length; i++) {
+      if (!cur || !cur.children || p[i] >= cur.children.length) return null;
+      cur = cur.children[p[i]];
+    }
+    return cur;
+  }
+  function ensureOverlaysHost() {
+    if (!overlays) {
+      overlays = document.createElement('div');
+      overlays.className = 'ss-overlays';
+      document.body.appendChild(overlays);
+    }
+    return overlays;
+  }
+  function clearOverlays() {
+    if (overlays) overlays.innerHTML = '';
+  }
+  function paintOverlays() {
+    var host = ensureOverlaysHost();
+    host.innerHTML = '';
+    selection.forEach(function(item) {
+      if (!item.el || !item.el.isConnected) return;
+      var r = item.el.getBoundingClientRect();
+      var d = document.createElement('div');
+      d.className = 'ss-overlay';
+      d.style.left = r.left + 'px';
+      d.style.top = r.top + 'px';
+      d.style.width = r.width + 'px';
+      d.style.height = r.height + 'px';
+      host.appendChild(d);
+    });
+  }
+  function postSelection() {
+    var payload = selection.map(function(it) {
+      return { path: it.path, outerHTML: it.el ? it.el.outerHTML : '' };
+    }).filter(function(x) { return x.outerHTML; });
+    parent.postMessage({ type: 'apmaker:selection', items: payload }, '*');
+  }
+  function clearSelection() {
+    selection = [];
+    clearOverlays();
+    postSelection();
+  }
+  function rectsIntersect(a, b) {
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+  function rectContains(outer, inner) {
+    return inner.left >= outer.left && inner.right <= outer.right
+        && inner.top >= outer.top && inner.bottom <= outer.bottom;
+  }
+
+  function collectInRect(rect) {
+    var hits = [];
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (!rectsIntersect(rect, r)) continue;
+      if (!rectContains(rect, r)) continue;
+      hits.push(el);
+    }
+    // Drop any element whose ancestor is also in hits — keep top-most containers.
+    var hitSet = new Set(hits);
+    var top = hits.filter(function(el) {
+      var p = el.parentElement;
+      while (p && p !== root) {
+        if (hitSet.has(p)) return false;
+        p = p.parentElement;
+      }
+      return true;
+    });
+    return top;
+  }
+
+  function setSelectMode(on) {
+    selectMode = !!on;
+    document.body.classList.toggle('ss-mode-select', selectMode);
+    if (!selectMode) {
+      clearSelection();
+      if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+      hoverOverlay = null;
+      if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+      rubber = null;
+      dragStart = null;
+    }
+  }
+
+  // === interact mode state ===
+  var interactMode = false;
+  var interactHoverOverlay = null;
+  var interactPendingOverlay = null;
+  // CSS selector for elements eligible to receive a click in interact mode.
+  // Anything already has navigate/action is included — user can re-wire it.
+  var INTERACT_TARGET_SEL = 'button, a, [role="button"], input, [data-action], [data-navigate]';
+  function isInteractTarget(el) {
+    if (!el || el === root) return false;
+    if (!root.contains(el)) return false;
+    return el.matches && el.matches(INTERACT_TARGET_SEL);
+  }
+  function nearestInteractTarget(el) {
+    if (!el) return null;
+    // Prefer the closest matching ancestor (handles clicks on icon inside button).
+    if (el.closest) return el.closest(INTERACT_TARGET_SEL);
+    return null;
+  }
+  function setInteractMode(on) {
+    interactMode = !!on;
+    document.body.classList.toggle('ss-mode-interact', interactMode);
+    if (!interactMode) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      clearInteractPending();
+    }
+  }
+  function paintInteractHover(el) {
+    if (!el) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      return;
+    }
+    var r = el.getBoundingClientRect();
+    if (!interactHoverOverlay) {
+      interactHoverOverlay = document.createElement('div');
+      interactHoverOverlay.className = 'ss-interact-hover';
+      ensureOverlaysHost().appendChild(interactHoverOverlay);
+    }
+    interactHoverOverlay.style.left = r.left + 'px';
+    interactHoverOverlay.style.top = r.top + 'px';
+    interactHoverOverlay.style.width = r.width + 'px';
+    interactHoverOverlay.style.height = r.height + 'px';
+  }
+  function setInteractPending(path) {
+    clearInteractPending();
+    if (!path) return;
+    var el = elFromPath(path);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    interactPendingOverlay = document.createElement('div');
+    interactPendingOverlay.className = 'ss-interact-pending';
+    interactPendingOverlay.style.left = r.left + 'px';
+    interactPendingOverlay.style.top = r.top + 'px';
+    interactPendingOverlay.style.width = r.width + 'px';
+    interactPendingOverlay.style.height = r.height + 'px';
+    ensureOverlaysHost().appendChild(interactPendingOverlay);
+  }
+  function clearInteractPending() {
+    if (interactPendingOverlay && interactPendingOverlay.parentNode) {
+      interactPendingOverlay.parentNode.removeChild(interactPendingOverlay);
+    }
+    interactPendingOverlay = null;
+  }
+
+  // === data-action interpreter (declarative in-screen interactions) ===
+  function $id(id) { return document.getElementById(id); }
+  function runActions(spec) {
+    if (!spec) return;
+    var parts = spec.split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var raw = parts[i].trim();
+      if (!raw) continue;
+      var colon = raw.indexOf(':');
+      if (colon < 0) { console.warn('[ss] bad data-action (no verb):', raw); continue; }
+      var verb = raw.slice(0, colon).trim();
+      var rest = raw.slice(colon + 1);
+      try {
+        if (verb === 'open') {
+          var oel = $id(rest.trim()); if (oel) oel.classList.remove('hidden');
+        } else if (verb === 'close') {
+          var cel = $id(rest.trim()); if (cel) cel.classList.add('hidden');
+        } else if (verb === 'toggle') {
+          var tel = $id(rest.trim()); if (tel) tel.classList.toggle('hidden');
+        } else if (verb === 'toast') {
+          showToast(rest);
+        } else if (verb === 'set-text') {
+          var sc = rest.indexOf(':');
+          if (sc < 0) { console.warn('[ss] bad set-text (need id:text):', raw); continue; }
+          var sel = $id(rest.slice(0, sc).trim());
+          if (sel) sel.textContent = rest.slice(sc + 1);
+        } else if (verb === 'add-class' || verb === 'remove-class') {
+          var ac = rest.indexOf(':');
+          if (ac < 0) { console.warn('[ss] bad ' + verb + ' (need id:cls):', raw); continue; }
+          var ael = $id(rest.slice(0, ac).trim());
+          if (ael) ael.classList[verb === 'add-class' ? 'add' : 'remove'](rest.slice(ac + 1).trim());
+        } else {
+          console.warn('[ss] unknown data-action verb:', verb);
+        }
+      } catch (err) {
+        console.warn('[ss] data-action failed:', raw, err);
+      }
+    }
+  }
+  var toastHost = null;
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastHost) {
+      toastHost = document.createElement('div');
+      toastHost.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);'
+        + 'z-index:2147483647;pointer-events:none;'
+        + 'background:rgba(17,24,39,0.92);color:#fff;font-size:13px;padding:8px 14px;'
+        + 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.25);opacity:0;transition:opacity .15s;';
+      document.body.appendChild(toastHost);
+    }
+    toastHost.textContent = msg;
+    toastHost.style.opacity = '1';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { if (toastHost) toastHost.style.opacity = '0'; }, 2500);
+  }
+
+  // === message channel from parent ===
+  window.addEventListener('message', function(e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'apmaker:setHtml' && typeof d.html === 'string') {
+      selection = [];
+      clearOverlays();
+      clearInteractPending();
+      root.innerHTML = d.html;
+      postSelection();
+    } else if (d.type === 'apmaker:setSelectMode') {
+      setSelectMode(!!d.on);
+    } else if (d.type === 'apmaker:setInteractMode') {
+      setInteractMode(!!d.on);
+    } else if (d.type === 'apmaker:interact-pending') {
+      setInteractPending(Array.isArray(d.path) ? d.path : null);
+    } else if (d.type === 'apmaker:clearSelection') {
+      clearSelection();
+    }
+  });
+
+  // === navigation + data-action + interact mode ===
+  document.addEventListener('click', function(e) {
+    if (selectMode) { e.preventDefault(); e.stopPropagation(); return; }
+    if (interactMode) {
+      e.preventDefault(); e.stopPropagation();
+      var picked = nearestInteractTarget(e.target);
+      if (!picked) return;
+      var p = pathOf(picked);
+      if (!p) return;
+      var r = picked.getBoundingClientRect();
+      parent.postMessage({
+        type: 'apmaker:interact-target',
+        path: p,
+        outerHTML: picked.outerHTML,
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom, right: r.right },
+      }, '*');
+      return;
+    }
+    var actionEl = e.target && e.target.closest && e.target.closest('[data-action]');
+    if (actionEl) {
+      e.preventDefault();
+      runActions(actionEl.getAttribute('data-action') || '');
+      return;
+    }
+    var t = e.target && e.target.closest && e.target.closest('[data-navigate]');
+    if (t) {
+      e.preventDefault();
+      parent.postMessage({ type: 'apmaker:navigate', to: t.getAttribute('data-navigate') }, '*');
+    }
+  }, true);
+  document.addEventListener('submit', function(e){ e.preventDefault(); }, true);
+
+  // === rubber-band selection ===
+  document.addEventListener('mousedown', function(e) {
+    if (!selectMode) return;
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    dragStart = { x: e.clientX, y: e.clientY, additive: e.shiftKey };
+    rubber = document.createElement('div');
+    rubber.className = 'ss-rubber';
+    rubber.style.left = e.clientX + 'px';
+    rubber.style.top = e.clientY + 'px';
+    rubber.style.width = '0px';
+    rubber.style.height = '0px';
+    document.body.appendChild(rubber);
+  }, true);
+  document.addEventListener('mousemove', function(e) {
+    if (interactMode) {
+      var picked = nearestInteractTarget(document.elementFromPoint(e.clientX, e.clientY));
+      paintInteractHover(picked);
+      return;
+    }
+    if (selectMode && !dragStart) {
+      // Hover indicator on the element under the cursor (top-most non-root).
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      while (el && el !== root && el.parentElement && el.parentElement !== root && el.tagName !== 'BODY') {
+        // Walk to first ancestor that is a direct/indirect child of root.
+        if (root.contains(el)) break;
+        el = el.parentElement;
+      }
+      if (!el || !root.contains(el) || el === root) {
+        if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+        hoverOverlay = null;
+        return;
+      }
+      var r = el.getBoundingClientRect();
+      if (!hoverOverlay) {
+        hoverOverlay = document.createElement('div');
+        hoverOverlay.className = 'ss-overlay-hover';
+        ensureOverlaysHost().appendChild(hoverOverlay);
+      }
+      hoverOverlay.style.left = r.left + 'px';
+      hoverOverlay.style.top = r.top + 'px';
+      hoverOverlay.style.width = r.width + 'px';
+      hoverOverlay.style.height = r.height + 'px';
+      return;
+    }
+    if (!selectMode || !dragStart || !rubber) return;
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    rubber.style.left = x1 + 'px';
+    rubber.style.top = y1 + 'px';
+    rubber.style.width = (x2 - x1) + 'px';
+    rubber.style.height = (y2 - y1) + 'px';
+  }, true);
+  document.addEventListener('mouseup', function(e) {
+    if (!selectMode || !dragStart) return;
+    e.preventDefault(); e.stopPropagation();
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    var rect = { left: x1, top: y1, right: x2, bottom: y2 };
+    var w = x2 - x1, h = y2 - y1;
+    var additive = dragStart.additive;
+    dragStart = null;
+    if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+    rubber = null;
+
+    var hits;
+    if (w < 4 && h < 4) {
+      // Treat as click — pick the topmost element under the cursor (relative to root).
+      var pt = document.elementFromPoint(x1, y1);
+      hits = (pt && root.contains(pt) && pt !== root) ? [pt] : [];
+    } else {
+      hits = collectInRect(rect);
+    }
+
+    if (!additive) selection = [];
+    var existingPaths = new Set(selection.map(function(it) { return it.path.join(','); }));
+    hits.forEach(function(el) {
+      var p = pathOf(el);
+      if (!p) return;
+      var key = p.join(',');
+      if (existingPaths.has(key)) return;
+      existingPaths.add(key);
+      selection.push({ path: p, el: el });
+    });
+    paintOverlays();
+    postSelection();
+  }, true);
+
+  // ESC clears selection. Also clear on click outside any current selection
+  // when in select mode and not drag-selecting.
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (selectMode) { e.preventDefault(); clearSelection(); }
+    if (interactMode) {
+      e.preventDefault();
+      paintInteractHover(null);
+      clearInteractPending();
+      // Tell parent to close composer / clear interactTarget.
+      parent.postMessage({ type: 'apmaker:interact-cancel' }, '*');
+    }
+  }, true);
+
+  // Keep overlays aligned on scroll/resize/content updates.
+  window.addEventListener('scroll', paintOverlays, true);
+  window.addEventListener('resize', paintOverlays);
+  var mo = new MutationObserver(function() {
+    // Drop selection items whose element detached.
+    selection = selection.filter(function(it) { return it.el && it.el.isConnected; });
+    paintOverlays();
+  });
+  mo.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+})();
+</script>
+</body>
+</html>

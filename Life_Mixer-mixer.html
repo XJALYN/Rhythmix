@@ -1,0 +1,912 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { margin: 0; padding: 0; background: #fff; color: #111; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  [data-navigate] { cursor: pointer; }
+  #root { min-height: 100vh; }
+
+  /* Selection mode visuals — never affect layout, only paint. */
+  .ss-mode-select, .ss-mode-select * { cursor: crosshair !important; }
+  .ss-mode-select [data-navigate] { cursor: crosshair !important; }
+  .ss-rubber {
+    position: fixed; pointer-events: none; z-index: 2147483646;
+    background: rgba(99, 102, 241, 0.12);
+    border: 1px dashed #6366f1;
+    box-sizing: border-box;
+  }
+  .ss-overlays {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2147483645;
+  }
+  .ss-overlay {
+    position: absolute;
+    outline: 2px solid #6366f1;
+    outline-offset: -1px;
+    background: rgba(99, 102, 241, 0.08);
+    box-sizing: border-box;
+    border-radius: 2px;
+  }
+  .ss-overlay-hover {
+    position: absolute;
+    outline: 1px dashed #6366f1;
+    background: rgba(99, 102, 241, 0.04);
+    box-sizing: border-box;
+    pointer-events: none;
+  }
+
+  /* Interact mode (auto-complete interactions). */
+  .ss-mode-interact, .ss-mode-interact * { cursor: pointer !important; }
+  .ss-interact-hover {
+    position: fixed;
+    outline: 2px solid #a855f7;
+    background: rgba(168, 85, 247, 0.10);
+    pointer-events: none;
+    box-sizing: border-box;
+    border-radius: 2px;
+    z-index: 2147483646;
+  }
+  .ss-interact-pending {
+    position: fixed;
+    background: rgba(168, 85, 247, 0.15);
+    outline: 2px dashed #a855f7;
+    pointer-events: none;
+    box-sizing: border-box;
+    z-index: 2147483646;
+  }
+</style>
+</head>
+<body>
+<div id="root"><div class="min-h-screen bg-[#0a0a0f] text-white font-sans relative overflow-hidden">
+  <!-- Ambient background effects -->
+  <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-gradient-to-b from-cyan-500/5 via-fuchsia-500/3 to-transparent rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-0 left-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none"></div>
+  <div class="absolute bottom-20 right-0 w-48 h-48 bg-violet-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+  <!-- Status Bar -->
+  <div class="relative z-10 px-5 pt-3 pb-1 flex items-center justify-between text-[11px]">
+    <div class="flex items-center gap-1">
+      <span class="font-semibold">9:41</span>
+    </div>
+    <div class="flex items-center gap-1.5">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="6" width="18" height="12" rx="2"/><line x1="23" y1="13" x2="23" y2="11"/></svg>
+      <span class="text-[10px]">87%</span>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <div class="relative z-10 px-5 pt-2 pb-4">
+    <div class="flex items-center justify-between">
+      <button data-navigate="library" class="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition-transform">
+        <svg class="w-4 h-4 text-gray-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <div class="text-center">
+        <h1 class="text-base font-bold tracking-tight">Life Mixer</h1>
+        <p class="text-[10px] text-gray-500 font-mono mt-0.5">5 TRACKS · 16 BARS</p>
+      </div>
+      <button data-navigate="export" class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-fuchsia-500/20 border border-white/10 flex items-center justify-center active:scale-95 transition-transform">
+        <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- BPM & Session Info -->
+  <div class="relative z-10 px-5 pb-4">
+    <div class="flex items-center justify-between bg-white/[0.03] rounded-2xl border border-white/[0.06] p-3">
+      <!-- BPM Circle -->
+      <div class="flex items-center gap-3">
+        <div class="relative w-12 h-12">
+          <svg class="w-12 h-12 -rotate-90" viewBox="0 0 48 48">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="3"/>
+            <circle cx="24" cy="24" r="20" fill="none" stroke="url(#bpmGrad)" stroke-width="3" stroke-dasharray="94 126" stroke-linecap="round"/>
+            <defs><linearGradient id="bpmGrad" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#e879f9"/></linearGradient></defs>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <span class="text-[10px] font-bold font-mono bg-gradient-to-r from-cyan-300 to-fuchsia-400 bg-clip-text text-transparent">120</span>
+            <span class="text-[7px] text-gray-500 font-mono">BPM</span>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <div class="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse"></div>
+            <span class="text-[10px] font-mono text-cyan-400">SYNCED</span>
+          </div>
+          <p class="text-[10px] text-gray-500 font-mono mt-0.5">Key: Am · 4/4</p>
+        </div>
+      </div>
+      <!-- Time Position -->
+      <div class="text-right">
+        <div class="font-mono text-lg font-bold tracking-tight">
+          <span class="text-white">01</span><span class="text-gray-600">:</span><span class="text-gray-400">24</span><span class="text-gray-600">:</span><span class="text-gray-500">08</span>
+        </div>
+        <p class="text-[9px] text-gray-500 font-mono">Bar 3 / 16</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Timeline Ruler -->
+  <div class="relative z-10 px-5 pb-1">
+    <div class="flex items-center overflow-hidden">
+      <div class="w-[52px] flex-shrink-0"></div>
+      <div class="flex-1 flex items-center">
+        <div class="flex w-full justify-between">
+          <span class="text-[8px] font-mono text-cyan-400/60 w-8 text-center">1</span>
+          <span class="text-[8px] font-mono text-gray-600 w-8 text-center">2</span>
+          <span class="text-[8px] font-mono text-gray-600 w-8 text-center">3</span>
+          <span class="text-[8px] font-mono text-gray-600 w-8 text-center">4</span>
+          <span class="text-[8px] font-mono text-cyan-400/40 w-8 text-center">5</span>
+          <span class="text-[8px] font-mono text-gray-700 w-8 text-center">6</span>
+          <span class="text-[8px] font-mono text-gray-700 w-8 text-center">7</span>
+          <span class="text-[8px] font-mono text-gray-700 w-8 text-center">8</span>
+          <span class="text-[8px] font-mono text-gray-700 w-6 text-center">…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Playhead line -->
+  <div class="relative z-10 px-5">
+    <div class="flex">
+      <div class="w-[52px] flex-shrink-0"></div>
+      <div class="flex-1 relative">
+        <div class="absolute left-[18%] top-0 bottom-0 w-[2px] bg-gradient-to-b from-cyan-400 via-cyan-400 to-transparent h-[320px]" style="box-shadow: 0 0 6px rgba(34,211,238,0.6)"></div>
+        <div class="absolute left-[18%] -ml-[3px] top-0 w-2 h-2 rounded-full bg-cyan-400" style="box-shadow: 0 0 8px rgba(34,211,238,0.8)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tracks Container -->
+  <div class="relative z-10 px-5 space-y-1.5 -mt-[2px]">
+
+    <!-- Track 1: Coffee Grinder -->
+    <div class="flex items-center rounded-xl bg-white/[0.02] border border-white/[0.06] overflow-hidden h-[56px]">
+      <!-- Track Header -->
+      <div class="w-[52px] flex-shrink-0 flex flex-col items-center justify-center h-full bg-gradient-to-r from-cyan-500/10 to-transparent border-r border-white/[0.06] p-1">
+        <div class="w-6 h-6 rounded-lg bg-cyan-500/20 flex items-center justify-center mb-0.5">
+          <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+        </div>
+        <span class="text-[7px] text-cyan-300/80 font-mono uppercase tracking-wider">Coffee</span>
+      </div>
+      <!-- Mute/Solo -->
+      <div class="flex flex-col gap-0.5 px-1">
+        <button class="w-4 h-3 rounded-sm bg-cyan-500/30 border border-cyan-400/40 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-cyan-300">S</span>
+        </button>
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">M</span>
+        </button>
+      </div>
+      <!-- Waveform -->
+      <div class="flex-1 h-full flex items-center px-1 relative">
+        <!-- Clip blocks -->
+        <div class="absolute left-[2%] top-[15%] bottom-[15%] w-[30%] rounded-md bg-cyan-500/15 border border-cyan-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[30%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[60%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[80%] bg-cyan-400/80 rounded-full"></div>
+            <div class="w-[2px] h-[50%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[65%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[75%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[60%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-cyan-400/60 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute left-[40%] top-[15%] bottom-[15%] w-[22%] rounded-md bg-cyan-500/15 border border-cyan-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[50%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[85%] bg-cyan-400/80 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[65%] bg-cyan-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[60%] bg-cyan-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-cyan-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-cyan-400/70 rounded-full"></div>
+          </div>
+        </div>
+        <!-- Volume indicator -->
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full w-[75%] bg-cyan-400/50 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track 2: Footsteps -->
+    <div class="flex items-center rounded-xl bg-white/[0.02] border border-white/[0.06] overflow-hidden h-[56px]">
+      <div class="w-[52px] flex-shrink-0 flex flex-col items-center justify-center h-full bg-gradient-to-r from-fuchsia-500/10 to-transparent border-r border-white/[0.06] p-1">
+        <div class="w-6 h-6 rounded-lg bg-fuchsia-500/20 flex items-center justify-center mb-0.5">
+          <svg class="w-3 h-3 text-fuchsia-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+        </div>
+        <span class="text-[7px] text-fuchsia-300/80 font-mono uppercase tracking-wider">Steps</span>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1">
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">S</span>
+        </button>
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">M</span>
+        </button>
+      </div>
+      <div class="flex-1 h-full flex items-center px-1 relative">
+        <div class="absolute left-[0%] top-[15%] bottom-[15%] w-[55%] rounded-md bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[60%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[85%] bg-fuchsia-400/80 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-fuchsia-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[90%] bg-fuchsia-400/80 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[65%] bg-fuchsia-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[75%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[50%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[80%] bg-fuchsia-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[60%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-fuchsia-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[85%] bg-fuchsia-400/80 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute left-[60%] top-[15%] bottom-[15%] w-[18%] rounded-md bg-fuchsia-500/15 border border-fuchsia-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[70%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[50%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[80%] bg-fuchsia-400/70 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-fuchsia-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[65%] bg-fuchsia-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-fuchsia-400/60 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full w-[80%] bg-fuchsia-400/50 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track 3: Rain Drops -->
+    <div class="flex items-center rounded-xl bg-white/[0.02] border border-white/[0.06] overflow-hidden h-[56px]">
+      <div class="w-[52px] flex-shrink-0 flex flex-col items-center justify-center h-full bg-gradient-to-r from-amber-500/10 to-transparent border-r border-white/[0.06] p-1">
+        <div class="w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center mb-0.5">
+          <svg class="w-3 h-3 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+        </div>
+        <span class="text-[7px] text-amber-300/80 font-mono uppercase tracking-wider">Rain</span>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1">
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">S</span>
+        </button>
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">M</span>
+        </button>
+      </div>
+      <div class="flex-1 h-full flex items-center px-1 relative">
+        <div class="absolute left-[0%] top-[15%] bottom-[15%] w-[75%] rounded-md bg-amber-500/15 border border-amber-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[30%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[20%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-amber-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[25%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[20%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-amber-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[30%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[25%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-amber-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[20%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[30%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[25%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-amber-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[20%] bg-amber-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-amber-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[25%] bg-amber-400/40 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full w-[50%] bg-amber-400/50 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track 4: Door Knock -->
+    <div class="flex items-center rounded-xl bg-white/[0.02] border border-white/[0.06] overflow-hidden h-[56px]">
+      <div class="w-[52px] flex-shrink-0 flex flex-col items-center justify-center h-full bg-gradient-to-r from-emerald-500/10 to-transparent border-r border-white/[0.06] p-1">
+        <div class="w-6 h-6 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-0.5">
+          <svg class="w-3 h-3 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+        </div>
+        <span class="text-[7px] text-emerald-300/80 font-mono uppercase tracking-wider">Knock</span>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1">
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">S</span>
+        </button>
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">M</span>
+        </button>
+      </div>
+      <div class="flex-1 h-full flex items-center px-1 relative">
+        <div class="absolute left-[10%] top-[15%] bottom-[15%] w-[12%] rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/70 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute left-[30%] top-[15%] bottom-[15%] w-[12%] rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/70 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute left-[50%] top-[15%] bottom-[15%] w-[12%] rounded-md bg-emerald-500/15 border border-emerald-500/30 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/70 rounded-full"></div>
+            <div class="w-[3px] h-[90%] bg-emerald-400/80 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full w-[60%] bg-emerald-400/50 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Track 5: Keyboard Typing -->
+    <div class="flex items-center rounded-xl bg-white/[0.02] border border-white/[0.06] overflow-hidden h-[56px]">
+      <div class="w-[52px] flex-shrink-0 flex flex-col items-center justify-center h-full bg-gradient-to-r from-violet-500/10 to-transparent border-r border-white/[0.06] p-1">
+        <div class="w-6 h-6 rounded-lg bg-violet-500/20 flex items-center justify-center mb-0.5">
+          <svg class="w-3 h-3 text-violet-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+        </div>
+        <span class="text-[7px] text-violet-300/80 font-mono uppercase tracking-wider">Keys</span>
+      </div>
+      <div class="flex flex-col gap-0.5 px-1">
+        <button class="w-4 h-3 rounded-sm bg-white/5 border border-white/10 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-gray-500">S</span>
+        </button>
+        <button class="w-4 h-3 rounded-sm bg-red-500/20 border border-red-500/30 flex items-center justify-center">
+          <span class="text-[6px] font-bold text-red-400">M</span>
+        </button>
+      </div>
+      <div class="flex-1 h-full flex items-center px-1 relative opacity-40">
+        <div class="absolute left-[5%] top-[15%] bottom-[15%] w-[45%] rounded-md bg-violet-500/10 border border-violet-500/20 flex items-center overflow-hidden px-1">
+          <div class="flex items-center gap-[2px] h-full w-full">
+            <div class="w-[2px] h-[40%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-violet-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-violet-400/60 rounded-full"></div>
+            <div class="w-[2px] h-[45%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[60%] bg-violet-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[30%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[65%] bg-violet-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[40%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[55%] bg-violet-400/50 rounded-full"></div>
+            <div class="w-[2px] h-[35%] bg-violet-400/40 rounded-full"></div>
+            <div class="w-[2px] h-[70%] bg-violet-400/60 rounded-full"></div>
+          </div>
+        </div>
+        <div class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-1 bg-white/5 rounded-full overflow-hidden">
+          <div class="h-full w-[45%] bg-violet-400/30 rounded-full"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Add Track Button -->
+  <div class="relative z-10 px-5 mt-3">
+    <button data-action="open:addTrackModal" class="w-full py-3 rounded-xl border border-dashed border-white/15 bg-white/[0.01] flex items-center justify-center gap-2 active:bg-white/5 transition-colors">
+      <div class="w-5 h-5 rounded-full bg-gradient-to-r from-cyan-500/20 to-fuchsia-500/20 flex items-center justify-center">
+        <svg class="w-3 h-3 text-gray-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+      <span class="text-[11px] text-gray-500 font-medium">Add from Library</span>
+    </button>
+  </div>
+
+  <!-- Master Output Visualizer -->
+  <div class="relative z-10 px-5 mt-4">
+    <div class="rounded-2xl bg-gradient-to-br from-white/[0.04] to-white/[0.01] border border-white/[0.08] p-4">
+      <!-- Mini frequency bars -->
+      <div class="flex items-end justify-center gap-[3px] h-10 mb-4">
+        <div class="w-[3px] h-[30%] bg-cyan-400/60 rounded-full animate-pulse"></div>
+        <div class="w-[3px] h-[50%] bg-cyan-400/70 rounded-full" style="animation: pulse 1.2s infinite 0.1s"></div>
+        <div class="w-[3px] h-[80%] bg-gradient-to-t from-cyan-400 to-fuchsia-400 rounded-full" style="animation: pulse 0.8s infinite 0.2s"></div>
+        <div class="w-[3px] h-[65%] bg-fuchsia-400/70 rounded-full" style="animation: pulse 1s infinite 0.3s"></div>
+        <div class="w-[3px] h-[90%] bg-gradient-to-t from-cyan-400 to-fuchsia-400 rounded-full" style="animation: pulse 0.7s infinite"></div>
+        <div class="w-[3px] h-[70%] bg-fuchsia-400/70 rounded-full" style="animation: pulse 1.1s infinite 0.15s"></div>
+        <div class="w-[3px] h-[55%] bg-fuchsia-400/60 rounded-full" style="animation: pulse 0.9s infinite 0.25s"></div>
+        <div class="w-[3px] h-[85%] bg-gradient-to-t from-fuchsia-400 to-cyan-400 rounded-full" style="animation: pulse 0.75s infinite 0.1s"></div>
+        <div class="w-[3px] h-[60%] bg-cyan-400/70 rounded-full" style="animation: pulse 1.3s infinite 0.2s"></div>
+        <div class="w-[3px] h-[95%] bg-gradient-to-t from-cyan-400 to-fuchsia-400 rounded-full" style="animation: pulse 0.65s infinite"></div>
+        <div class="w-[3px] h-[75%] bg-fuchsia-400/70 rounded-full" style="animation: pulse 1s infinite 0.35s"></div>
+        <div class="w-[3px] h-[50%] bg-cyan-400/60 rounded-full" style="animation: pulse 1.2s infinite 0.15s"></div>
+        <div class="w-[3px] h-[85%] bg-gradient-to-t from-fuchsia-400 to-cyan-400 rounded-full" style="animation: pulse 0.7s infinite 0.05s"></div>
+        <div class="w-[3px] h-[60%] bg-cyan-400/60 rounded-full" style="animation: pulse 1.1s infinite 0.3s"></div>
+        <div class="w-[3px] h-[70%] bg-fuchsia-400/70 rounded-full" style="animation: pulse 0.85s infinite 0.2s"></div>
+        <div class="w-[3px] h-[45%] bg-cyan-400/50 rounded-full" style="animation: pulse 1.4s infinite 0.1s"></div>
+        <div class="w-[3px] h-[80%] bg-gradient-to-t from-cyan-400 to-fuchsia-400 rounded-full" style="animation: pulse 0.7s infinite 0.25s"></div>
+        <div class="w-[3px] h-[55%] bg-fuchsia-400/60 rounded-full" style="animation: pulse 1s infinite 0.15s"></div>
+        <div class="w-[3px] h-[90%] bg-gradient-to-t from-fuchsia-400 to-cyan-400 rounded-full" style="animation: pulse 0.65s infinite"></div>
+        <div class="w-[3px] h-[65%] bg-cyan-400/70 rounded-full" style="animation: pulse 1.2s infinite 0.3s"></div>
+        <div class="w-[3px] h-[40%] bg-fuchsia-400/50 rounded-full" style="animation: pulse 1.3s infinite 0.2s"></div>
+        <div class="w-[3px] h-[75%] bg-gradient-to-t from-cyan-400 to-fuchsia-400 rounded-full" style="animation: pulse 0.8s infinite 0.1s"></div>
+        <div class="w-[3px] h-[50%] bg-cyan-400/60 rounded-full" style="animation: pulse 1.1s infinite 0.25s"></div>
+        <div class="w-[3px] h-[30%] bg-fuchsia-400/40 rounded-full" style="animation: pulse 1.4s infinite 0.15s"></div>
+      </div>
+
+      <!-- Transport Controls -->
+      <div class="flex items-center justify-center gap-3 mb-4">
+        <button class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition-transform">
+          <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="currentColor"><path d="M19 20L9 12l10-8v16zM5 4h2v16H5V4z"/></svg>
+        </button>
+        <button class="w-14 h-14 rounded-full bg-gradient-to-br from-cyan-500 to-fuchsia-500 flex items-center justify-center shadow-[0_4px_30px_rgba(34,211,238,0.3)] active:scale-95 transition-transform relative">
+          <div class="absolute inset-[2px] rounded-full bg-gradient-to-br from-cyan-500 to-fuchsia-500"></div>
+          <svg class="w-6 h-6 text-white relative ml-0.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        </button>
+        <button class="w-9 h-9 rounded-full bg-white/5 border border-white/10 flex items-center justify-center active:scale-95 transition-transform">
+          <svg class="w-4 h-4 text-gray-400" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+        </button>
+        <button data-action="toggle:loopIndicator" class="w-9 h-9 rounded-full bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center active:scale-95 transition-transform">
+          <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+
+      <!-- Master Volume -->
+      <div class="flex items-center gap-3">
+        <svg class="w-4 h-4 text-gray-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <div class="flex-1 h-1.5 bg-white/10 rounded-full relative">
+          <div class="absolute left-0 top-0 h-full w-[72%] bg-gradient-to-r from-cyan-500/80 to-fuchsia-500/80 rounded-full"></div>
+          <div class="absolute top-1/2 -translate-y-1/2 left-[72%] -ml-1.5 w-3 h-3 bg-white rounded-full shadow-[0_0_10px_rgba(255,255,255,0.4)] border border-white/50"></div>
+        </div>
+        <svg class="w-4 h-4 text-gray-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom spacer -->
+  <div class="h-8"></div>
+
+  <!-- Add Track Modal -->
+  <div id="addTrackModal" class="hidden fixed inset-0 z-50 flex items-end justify-center">
+    <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" data-action="close:addTrackModal"></div>
+    <div class="relative w-full max-w-[390px] bg-[#141418] rounded-t-3xl border-t border-white/10 p-6 pb-10">
+      <div class="w-10 h-1 bg-white/20 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-base font-bold text-white mb-1">Add Rhythm Track</h3>
+      <p class="text-xs text-gray-500 mb-5">Choose a clip from your collection</p>
+      <div class="space-y-2 max-h-64 overflow-y-auto">
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20 active:bg-cyan-500/20">
+          <div class="w-8 h-8 rounded-lg bg-cyan-500/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/></svg>
+          </div>
+          <div class="flex-1 text-left">
+            <p class="text-sm font-medium text-white">Morning Coffee</p>
+            <p class="text-[10px] text-gray-500 font-mono">120 BPM · 4 bars</p>
+          </div>
+          <span class="text-[10px] text-cyan-400 font-mono">0:08</span>
+        </button>
+        <button class="w-full flex items-center gap-3 p-3 rounded-xl bg-white/[0.03] border border-white/[0.06] active:bg-white/[0.06]">
+          <div class="w-8 h-8 rounded-lg bg-fuchsia-500/20 flex items-center justify-center">
+            <svg class="w-4 h-4 text-fuchsia-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polygon points="11 5 6 9 2 9 2 15 6 15</div>
+<script>
+(function() {
+  var root = document.getElementById('root');
+  var selectMode = false;
+  var selection = []; // array of {path:number[], el:Element}
+  var rubber = null;
+  var overlays = null;
+  var hoverOverlay = null;
+  var dragStart = null;
+
+  function pathOf(el) {
+    var p = [];
+    var cur = el;
+    while (cur && cur !== root) {
+      var parent = cur.parentNode;
+      if (!parent) return null;
+      var idx = Array.prototype.indexOf.call(parent.children, cur);
+      if (idx < 0) return null;
+      p.unshift(idx);
+      cur = parent;
+    }
+    return p;
+  }
+  function elFromPath(p) {
+    var cur = root;
+    for (var i = 0; i < p.length; i++) {
+      if (!cur || !cur.children || p[i] >= cur.children.length) return null;
+      cur = cur.children[p[i]];
+    }
+    return cur;
+  }
+  function ensureOverlaysHost() {
+    if (!overlays) {
+      overlays = document.createElement('div');
+      overlays.className = 'ss-overlays';
+      document.body.appendChild(overlays);
+    }
+    return overlays;
+  }
+  function clearOverlays() {
+    if (overlays) overlays.innerHTML = '';
+  }
+  function paintOverlays() {
+    var host = ensureOverlaysHost();
+    host.innerHTML = '';
+    selection.forEach(function(item) {
+      if (!item.el || !item.el.isConnected) return;
+      var r = item.el.getBoundingClientRect();
+      var d = document.createElement('div');
+      d.className = 'ss-overlay';
+      d.style.left = r.left + 'px';
+      d.style.top = r.top + 'px';
+      d.style.width = r.width + 'px';
+      d.style.height = r.height + 'px';
+      host.appendChild(d);
+    });
+  }
+  function postSelection() {
+    var payload = selection.map(function(it) {
+      return { path: it.path, outerHTML: it.el ? it.el.outerHTML : '' };
+    }).filter(function(x) { return x.outerHTML; });
+    parent.postMessage({ type: 'apmaker:selection', items: payload }, '*');
+  }
+  function clearSelection() {
+    selection = [];
+    clearOverlays();
+    postSelection();
+  }
+  function rectsIntersect(a, b) {
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+  function rectContains(outer, inner) {
+    return inner.left >= outer.left && inner.right <= outer.right
+        && inner.top >= outer.top && inner.bottom <= outer.bottom;
+  }
+
+  function collectInRect(rect) {
+    var hits = [];
+    var all = root.querySelectorAll('*');
+    for (var i = 0; i < all.length; i++) {
+      var el = all[i];
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
+      var r = el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      if (!rectsIntersect(rect, r)) continue;
+      if (!rectContains(rect, r)) continue;
+      hits.push(el);
+    }
+    // Drop any element whose ancestor is also in hits — keep top-most containers.
+    var hitSet = new Set(hits);
+    var top = hits.filter(function(el) {
+      var p = el.parentElement;
+      while (p && p !== root) {
+        if (hitSet.has(p)) return false;
+        p = p.parentElement;
+      }
+      return true;
+    });
+    return top;
+  }
+
+  function setSelectMode(on) {
+    selectMode = !!on;
+    document.body.classList.toggle('ss-mode-select', selectMode);
+    if (!selectMode) {
+      clearSelection();
+      if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+      hoverOverlay = null;
+      if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+      rubber = null;
+      dragStart = null;
+    }
+  }
+
+  // === interact mode state ===
+  var interactMode = false;
+  var interactHoverOverlay = null;
+  var interactPendingOverlay = null;
+  // CSS selector for elements eligible to receive a click in interact mode.
+  // Anything already has navigate/action is included — user can re-wire it.
+  var INTERACT_TARGET_SEL = 'button, a, [role="button"], input, [data-action], [data-navigate]';
+  function isInteractTarget(el) {
+    if (!el || el === root) return false;
+    if (!root.contains(el)) return false;
+    return el.matches && el.matches(INTERACT_TARGET_SEL);
+  }
+  function nearestInteractTarget(el) {
+    if (!el) return null;
+    // Prefer the closest matching ancestor (handles clicks on icon inside button).
+    if (el.closest) return el.closest(INTERACT_TARGET_SEL);
+    return null;
+  }
+  function setInteractMode(on) {
+    interactMode = !!on;
+    document.body.classList.toggle('ss-mode-interact', interactMode);
+    if (!interactMode) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      clearInteractPending();
+    }
+  }
+  function paintInteractHover(el) {
+    if (!el) {
+      if (interactHoverOverlay && interactHoverOverlay.parentNode) {
+        interactHoverOverlay.parentNode.removeChild(interactHoverOverlay);
+      }
+      interactHoverOverlay = null;
+      return;
+    }
+    var r = el.getBoundingClientRect();
+    if (!interactHoverOverlay) {
+      interactHoverOverlay = document.createElement('div');
+      interactHoverOverlay.className = 'ss-interact-hover';
+      ensureOverlaysHost().appendChild(interactHoverOverlay);
+    }
+    interactHoverOverlay.style.left = r.left + 'px';
+    interactHoverOverlay.style.top = r.top + 'px';
+    interactHoverOverlay.style.width = r.width + 'px';
+    interactHoverOverlay.style.height = r.height + 'px';
+  }
+  function setInteractPending(path) {
+    clearInteractPending();
+    if (!path) return;
+    var el = elFromPath(path);
+    if (!el) return;
+    var r = el.getBoundingClientRect();
+    interactPendingOverlay = document.createElement('div');
+    interactPendingOverlay.className = 'ss-interact-pending';
+    interactPendingOverlay.style.left = r.left + 'px';
+    interactPendingOverlay.style.top = r.top + 'px';
+    interactPendingOverlay.style.width = r.width + 'px';
+    interactPendingOverlay.style.height = r.height + 'px';
+    ensureOverlaysHost().appendChild(interactPendingOverlay);
+  }
+  function clearInteractPending() {
+    if (interactPendingOverlay && interactPendingOverlay.parentNode) {
+      interactPendingOverlay.parentNode.removeChild(interactPendingOverlay);
+    }
+    interactPendingOverlay = null;
+  }
+
+  // === data-action interpreter (declarative in-screen interactions) ===
+  function $id(id) { return document.getElementById(id); }
+  function runActions(spec) {
+    if (!spec) return;
+    var parts = spec.split(';');
+    for (var i = 0; i < parts.length; i++) {
+      var raw = parts[i].trim();
+      if (!raw) continue;
+      var colon = raw.indexOf(':');
+      if (colon < 0) { console.warn('[ss] bad data-action (no verb):', raw); continue; }
+      var verb = raw.slice(0, colon).trim();
+      var rest = raw.slice(colon + 1);
+      try {
+        if (verb === 'open') {
+          var oel = $id(rest.trim()); if (oel) oel.classList.remove('hidden');
+        } else if (verb === 'close') {
+          var cel = $id(rest.trim()); if (cel) cel.classList.add('hidden');
+        } else if (verb === 'toggle') {
+          var tel = $id(rest.trim()); if (tel) tel.classList.toggle('hidden');
+        } else if (verb === 'toast') {
+          showToast(rest);
+        } else if (verb === 'set-text') {
+          var sc = rest.indexOf(':');
+          if (sc < 0) { console.warn('[ss] bad set-text (need id:text):', raw); continue; }
+          var sel = $id(rest.slice(0, sc).trim());
+          if (sel) sel.textContent = rest.slice(sc + 1);
+        } else if (verb === 'add-class' || verb === 'remove-class') {
+          var ac = rest.indexOf(':');
+          if (ac < 0) { console.warn('[ss] bad ' + verb + ' (need id:cls):', raw); continue; }
+          var ael = $id(rest.slice(0, ac).trim());
+          if (ael) ael.classList[verb === 'add-class' ? 'add' : 'remove'](rest.slice(ac + 1).trim());
+        } else {
+          console.warn('[ss] unknown data-action verb:', verb);
+        }
+      } catch (err) {
+        console.warn('[ss] data-action failed:', raw, err);
+      }
+    }
+  }
+  var toastHost = null;
+  var toastTimer = null;
+  function showToast(msg) {
+    if (!toastHost) {
+      toastHost = document.createElement('div');
+      toastHost.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);'
+        + 'z-index:2147483647;pointer-events:none;'
+        + 'background:rgba(17,24,39,0.92);color:#fff;font-size:13px;padding:8px 14px;'
+        + 'border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.25);opacity:0;transition:opacity .15s;';
+      document.body.appendChild(toastHost);
+    }
+    toastHost.textContent = msg;
+    toastHost.style.opacity = '1';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() { if (toastHost) toastHost.style.opacity = '0'; }, 2500);
+  }
+
+  // === message channel from parent ===
+  window.addEventListener('message', function(e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'apmaker:setHtml' && typeof d.html === 'string') {
+      selection = [];
+      clearOverlays();
+      clearInteractPending();
+      root.innerHTML = d.html;
+      postSelection();
+    } else if (d.type === 'apmaker:setSelectMode') {
+      setSelectMode(!!d.on);
+    } else if (d.type === 'apmaker:setInteractMode') {
+      setInteractMode(!!d.on);
+    } else if (d.type === 'apmaker:interact-pending') {
+      setInteractPending(Array.isArray(d.path) ? d.path : null);
+    } else if (d.type === 'apmaker:clearSelection') {
+      clearSelection();
+    }
+  });
+
+  // === navigation + data-action + interact mode ===
+  document.addEventListener('click', function(e) {
+    if (selectMode) { e.preventDefault(); e.stopPropagation(); return; }
+    if (interactMode) {
+      e.preventDefault(); e.stopPropagation();
+      var picked = nearestInteractTarget(e.target);
+      if (!picked) return;
+      var p = pathOf(picked);
+      if (!p) return;
+      var r = picked.getBoundingClientRect();
+      parent.postMessage({
+        type: 'apmaker:interact-target',
+        path: p,
+        outerHTML: picked.outerHTML,
+        rect: { left: r.left, top: r.top, width: r.width, height: r.height, bottom: r.bottom, right: r.right },
+      }, '*');
+      return;
+    }
+    var actionEl = e.target && e.target.closest && e.target.closest('[data-action]');
+    if (actionEl) {
+      e.preventDefault();
+      runActions(actionEl.getAttribute('data-action') || '');
+      return;
+    }
+    var t = e.target && e.target.closest && e.target.closest('[data-navigate]');
+    if (t) {
+      e.preventDefault();
+      parent.postMessage({ type: 'apmaker:navigate', to: t.getAttribute('data-navigate') }, '*');
+    }
+  }, true);
+  document.addEventListener('submit', function(e){ e.preventDefault(); }, true);
+
+  // === rubber-band selection ===
+  document.addEventListener('mousedown', function(e) {
+    if (!selectMode) return;
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    dragStart = { x: e.clientX, y: e.clientY, additive: e.shiftKey };
+    rubber = document.createElement('div');
+    rubber.className = 'ss-rubber';
+    rubber.style.left = e.clientX + 'px';
+    rubber.style.top = e.clientY + 'px';
+    rubber.style.width = '0px';
+    rubber.style.height = '0px';
+    document.body.appendChild(rubber);
+  }, true);
+  document.addEventListener('mousemove', function(e) {
+    if (interactMode) {
+      var picked = nearestInteractTarget(document.elementFromPoint(e.clientX, e.clientY));
+      paintInteractHover(picked);
+      return;
+    }
+    if (selectMode && !dragStart) {
+      // Hover indicator on the element under the cursor (top-most non-root).
+      var el = document.elementFromPoint(e.clientX, e.clientY);
+      while (el && el !== root && el.parentElement && el.parentElement !== root && el.tagName !== 'BODY') {
+        // Walk to first ancestor that is a direct/indirect child of root.
+        if (root.contains(el)) break;
+        el = el.parentElement;
+      }
+      if (!el || !root.contains(el) || el === root) {
+        if (hoverOverlay && hoverOverlay.parentNode) hoverOverlay.parentNode.removeChild(hoverOverlay);
+        hoverOverlay = null;
+        return;
+      }
+      var r = el.getBoundingClientRect();
+      if (!hoverOverlay) {
+        hoverOverlay = document.createElement('div');
+        hoverOverlay.className = 'ss-overlay-hover';
+        ensureOverlaysHost().appendChild(hoverOverlay);
+      }
+      hoverOverlay.style.left = r.left + 'px';
+      hoverOverlay.style.top = r.top + 'px';
+      hoverOverlay.style.width = r.width + 'px';
+      hoverOverlay.style.height = r.height + 'px';
+      return;
+    }
+    if (!selectMode || !dragStart || !rubber) return;
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    rubber.style.left = x1 + 'px';
+    rubber.style.top = y1 + 'px';
+    rubber.style.width = (x2 - x1) + 'px';
+    rubber.style.height = (y2 - y1) + 'px';
+  }, true);
+  document.addEventListener('mouseup', function(e) {
+    if (!selectMode || !dragStart) return;
+    e.preventDefault(); e.stopPropagation();
+    var x1 = Math.min(dragStart.x, e.clientX);
+    var y1 = Math.min(dragStart.y, e.clientY);
+    var x2 = Math.max(dragStart.x, e.clientX);
+    var y2 = Math.max(dragStart.y, e.clientY);
+    var rect = { left: x1, top: y1, right: x2, bottom: y2 };
+    var w = x2 - x1, h = y2 - y1;
+    var additive = dragStart.additive;
+    dragStart = null;
+    if (rubber && rubber.parentNode) rubber.parentNode.removeChild(rubber);
+    rubber = null;
+
+    var hits;
+    if (w < 4 && h < 4) {
+      // Treat as click — pick the topmost element under the cursor (relative to root).
+      var pt = document.elementFromPoint(x1, y1);
+      hits = (pt && root.contains(pt) && pt !== root) ? [pt] : [];
+    } else {
+      hits = collectInRect(rect);
+    }
+
+    if (!additive) selection = [];
+    var existingPaths = new Set(selection.map(function(it) { return it.path.join(','); }));
+    hits.forEach(function(el) {
+      var p = pathOf(el);
+      if (!p) return;
+      var key = p.join(',');
+      if (existingPaths.has(key)) return;
+      existingPaths.add(key);
+      selection.push({ path: p, el: el });
+    });
+    paintOverlays();
+    postSelection();
+  }, true);
+
+  // ESC clears selection. Also clear on click outside any current selection
+  // when in select mode and not drag-selecting.
+  document.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (selectMode) { e.preventDefault(); clearSelection(); }
+    if (interactMode) {
+      e.preventDefault();
+      paintInteractHover(null);
+      clearInteractPending();
+      // Tell parent to close composer / clear interactTarget.
+      parent.postMessage({ type: 'apmaker:interact-cancel' }, '*');
+    }
+  }, true);
+
+  // Keep overlays aligned on scroll/resize/content updates.
+  window.addEventListener('scroll', paintOverlays, true);
+  window.addEventListener('resize', paintOverlays);
+  var mo = new MutationObserver(function() {
+    // Drop selection items whose element detached.
+    selection = selection.filter(function(it) { return it.el && it.el.isConnected; });
+    paintOverlays();
+  });
+  mo.observe(root, { childList: true, subtree: true, attributes: true, characterData: true });
+})();
+</script>
+</body>
+</html>
